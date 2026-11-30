@@ -131,7 +131,7 @@
             max-width: 120px;
             white-space: normal;
             text-shadow: -1px 0 #fff, 1px 0 #fff, 0 -1px #fff, 0 1px #fff, 0 0 3px #fff;
-            overflow-wrap: anywhere;
+            overflow-wrap: normal;
             pointer-events: none;
         }
         .leaflet-tooltip-top:before, .leaflet-tooltip-bottom:before { display: none; }
@@ -171,6 +171,8 @@
         /* Compartir ubicación */
         [hidden] { display: none !important; }
         .colonia-label-interes.oculta { display: none !important; }
+        .colonia-label-interes .lbl-tipo { display: block; font-size: 0.78em; font-weight: 600; }
+        .colonia-label-interes .lbl-nombre { display: block; }
         .btn-ubicacion {
             position: absolute; bottom: 22px; left: 20px; z-index: 999;
             background: #1e293b; color: #ffffff; border: none; border-radius: 8px;
@@ -519,11 +521,11 @@
             lbl.style.maxWidth = maxW + 'px';
             let size = base;
             lbl.style.fontSize = size + 'px';
-            while (lbl.offsetHeight > maxH && size > 6) {
+            while ((lbl.offsetHeight > maxH || lbl.offsetWidth > maxW + 1) && size > 6) {
                 size -= 0.5;
                 lbl.style.fontSize = size + 'px';
             }
-            if (lbl.offsetHeight > maxH) lbl.classList.add('oculta');
+            if (lbl.offsetHeight > maxH || lbl.offsetWidth > maxW + 1) lbl.classList.add('oculta');
         });
     }
 
@@ -662,9 +664,28 @@
                 if (!mejor || radio > mejor.radio) mejor = { lng: lng, lat: lat, radio: radio };
             }
         }
-        if (mejor) return mejor;
+        if (mejor) {
+            // Preferir el centro de masa (más centrado) si está dentro y tiene margen suficiente
+            try {
+                const cm = turf.centerOfMass(feature).geometry.coordinates;
+                if (turf.booleanPointInPolygon(turf.point(cm), feature)) {
+                    const r = distanciaAlBorde((cm[0] - bbox[0]) * kx, (cm[1] - bbox[1]) * ky);
+                    if (r >= 0.6 * mejor.radio) return { lng: cm[0], lat: cm[1], radio: r };
+                }
+            } catch (e) {}
+            return mejor;
+        }
         const pt = turf.pointOnFeature(feature).geometry.coordinates;
         return { lng: pt[0], lat: pt[1], radio: 0 };
+    }
+
+// Tipos de colonia que se muestran arriba, en línea aparte del nombre (orden: los más largos primero)
+    const TIPOS_COLONIA = ['Unidad Habitacional', 'Fraccionamiento', 'Ampliación', 'Residencial', 'Barrio', 'Colonia', 'Pueblo', 'Ejido', 'Unidad', 'Villa', 'Rancho', 'Ciudad', 'Paraje'];
+
+    function htmlEtiquetaColonia(nombre) {
+        const tipo = TIPOS_COLONIA.find(t => nombre.toLowerCase().startsWith(t.toLowerCase() + ' '));
+        if (!tipo) return `<span class="lbl-nombre">${nombre}</span>`;
+        return `<span class="lbl-tipo">${tipo}</span><span class="lbl-nombre">${nombre.slice(tipo.length + 1)}</span>`;
     }
 
     function renderizarEtiquetasInteres(targetGroup, featuresColoniasInteres) {
@@ -678,7 +699,7 @@
                     interactive: false,
                     icon: L.divIcon({
                         className: 'custom-colonia-div',
-                        html: `<div class="colonia-label-interes" data-radio="${c.radio.toFixed(1)}">${nom}</div>`,
+                        html: `<div class="colonia-label-interes" data-radio="${c.radio.toFixed(1)}">${htmlEtiquetaColonia(nom)}</div>`,
                         iconSize: [0, 0],
                         iconAnchor: [0, 0]
                     })
