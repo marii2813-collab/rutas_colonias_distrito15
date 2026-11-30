@@ -273,7 +273,7 @@
 
         .map-sheet-grid {
             display: grid;
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr 220px;
             gap: 14px;
             align-items: stretch;
         }
@@ -283,6 +283,7 @@
             border-radius: 6px;
             border: 1px solid #cbd5e1;
         }
+        #print-map-canvas .leaflet-tile-pane { filter: grayscale(0.85); opacity: 0.5; }
         .sheet-legend-box {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
@@ -711,7 +712,16 @@
 
     function getBoundsColoniasInteres(featuresColoniasInteres) {
         if (!featuresColoniasInteres || featuresColoniasInteres.length === 0) return null;
-        const fc = turf.featureCollection(featuresColoniasInteres);
+        // Descarta colonias muy alejadas del grupo (p. ej. un nombre repetido en otra zona) para que el encuadre no se abra de más
+        const centros = featuresColoniasInteres.map(f => {
+            const b = turf.bbox(f);
+            return { f: f, lng: (b[0] + b[2]) / 2, lat: (b[1] + b[3]) / 2 };
+        });
+        const mediana = arr => { const s = arr.slice().sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+        const mLng = mediana(centros.map(c => c.lng));
+        const mLat = mediana(centros.map(c => c.lat));
+        const cercanos = centros.filter(c => Math.hypot(c.lng - mLng, c.lat - mLat) < 0.05).map(c => c.f);
+        const fc = turf.featureCollection(cercanos.length ? cercanos : featuresColoniasInteres);
         const bbox = turf.bbox(fc);
         return L.latLngBounds([bbox[1], bbox[0]], [bbox[3], bbox[2]]);
     }
@@ -996,6 +1006,7 @@
         container.innerHTML = '';
 
 
+        const leyendaHTML = construirSimbologia(seleccion, todasLasColonias, true);
         const hojaMapa = document.createElement('div');
         hojaMapa.className = 'print-page';
         hojaMapa.innerHTML = `
@@ -1005,6 +1016,10 @@
             </div>
             <div class="map-sheet-grid">
                 <div id="print-map-canvas"></div>
+                <div class="sheet-legend-box">
+                    <h3>Leyenda</h3>
+                    ${leyendaHTML}
+                </div>
             </div>
         `;
         container.appendChild(hojaMapa);
@@ -1111,7 +1126,7 @@
         setTimeout(() => {
             printMapInstance.invalidateSize();
             if (boundsInteres && boundsInteres.isValid()) {
-                printMapInstance.fitBounds(boundsInteres, { padding: [25, 25] });
+                printMapInstance.fitBounds(boundsInteres, { padding: [12, 12], maxZoom: 17 });
             } else if (capasLeaflet.distrito) {
                 printMapInstance.fitBounds(capasLeaflet.distrito.getBounds(), { padding: [15, 15] });
             }
