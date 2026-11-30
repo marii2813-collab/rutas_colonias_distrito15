@@ -3,141 +3,268 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Visor de Rutas y Colonias - Distrito 15</title>
+    <title>Visor Territorial y Reporte Ejecutivo - Distrito 15</title>
     
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { display: flex; height: 100vh; overflow: hidden; background: #f4f6f9; }
+        :root {
+            --primary: #1e293b;
+            --accent: #2563eb;
+            --bg-light: #f8fafc;
+            --border: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { display: flex; height: 100vh; overflow: hidden; background: var(--bg-light); color: var(--text-main); }
         
         /* Panel Lateral */
         #sidebar {
-            width: 440px;
+            width: 460px;
             background: #ffffff;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            box-shadow: 4px 0 15px rgba(15, 23, 42, 0.08);
             display: flex;
             flex-direction: column;
             z-index: 1000;
         }
         .header {
-            background: #1e293b;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
             color: white;
-            padding: 18px 20px;
+            padding: 20px 22px;
         }
-        .header h1 { font-size: 1.15rem; font-weight: 600; }
-        .header p { font-size: 0.8rem; color: #94a3b8; margin-top: 4px; }
+        .header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+        .header p { font-size: 0.82rem; color: #94a3b8; margin-top: 4px; }
         
         /* Pestañas */
-        .tabs { display: flex; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+        .tabs { display: flex; border-bottom: 1px solid var(--border); background: #f1f5f9; }
         .tab-btn {
             flex: 1; padding: 12px; border: none; background: none; cursor: pointer;
-            font-weight: 600; color: #64748b; border-bottom: 3px solid transparent;
+            font-weight: 600; font-size: 0.88rem; color: #64748b; border-bottom: 3px solid transparent;
+            transition: all 0.2s;
         }
-        .tab-btn.active { color: #0f172a; border-bottom-color: #2563eb; background: #fff; }
+        .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: #ffffff; }
         
-        .tab-content { padding: 18px; overflow-y: auto; flex: 1; display: none; }
+        .tab-content { padding: 18px 20px; overflow-y: auto; flex: 1; display: none; }
         .tab-content.active { display: block; }
         
-        /* Controles y Tarjetas */
-        .control-group { margin-bottom: 16px; }
-        .control-group label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px; }
-        select, button.btn {
-            width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.9rem;
+        /* Controles */
+        .control-panel {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 16px;
         }
-        button.btn-success {
-            background: #059669; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 10px;
+        .control-panel label {
+            display: block; font-size: 0.82rem; font-weight: 700; color: #334155;
+            text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px;
         }
-        button.btn-success:hover { background: #047857; }
+        select {
+            width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
+            font-size: 0.92rem; font-weight: 600; color: #1e293b; background: white; cursor: pointer;
+        }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        button.btn {
+            padding: 10px 12px; border-radius: 8px; border: none; font-size: 0.84rem;
+            font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+            transition: background 0.2s;
+        }
+        button.btn-print { background: #1e293b; color: white; }
+        button.btn-print:hover { background: #0f172a; }
+        button.btn-txt { background: #059669; color: white; }
+        button.btn-txt:hover { background: #047857; }
         
-        /* Reporte */
+        /* Tarjetas de Reporte Ejecutivo */
+        .exec-summary {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+        .exec-summary h2 { font-size: 0.95rem; color: #1e3a8a; margin-bottom: 6px; }
+        .exec-summary p { font-size: 0.84rem; color: #1e40af; line-height: 1.45; }
+
         .report-card {
-            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-            padding: 14px; margin-bottom: 14px;
+            background: #ffffff; border: 1px solid var(--border); border-radius: 10px;
+            padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);
         }
-        .report-card h3 { font-size: 0.95rem; color: #1e293b; margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
-        .report-card h4 { font-size: 0.85rem; color: #2563eb; margin: 10px 0 4px; }
-        .report-list { padding-left: 18px; font-size: 0.8rem; color: #334155; line-height: 1.5; }
+        .report-card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; margin-bottom: 10px;
+        }
+        .report-card-header h3 { font-size: 1rem; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+        .dot-ruta { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
         .badge {
-            display: inline-block; padding: 2px 6px; font-size: 0.72rem; border-radius: 4px;
-            background: #e0e7ff; color: #3730a3; font-weight: 600; margin-left: 4px;
+            padding: 3px 8px; font-size: 0.74rem; border-radius: 999px;
+            background: #f1f5f9; color: #334155; font-weight: 700;
         }
-        .cruce-item {
-            background: #fffbeb; border-left: 3px solid #f59e0b; padding: 6px 8px;
-            margin-top: 6px; font-size: 0.8rem; color: #78350f;
+        .colonia-block {
+            padding: 10px 0;
+            border-bottom: 1px dashed #e2e8f0;
         }
+        .colonia-block:last-child { border-bottom: none; padding-bottom: 0; }
+        .colonia-block h4 { font-size: 0.9rem; color: #1d4ed8; margin-bottom: 6px; }
+        .vial-row { font-size: 0.82rem; color: #334155; line-height: 1.5; margin-bottom: 5px; }
+        .vial-row strong { color: #0f172a; }
+        
+        .cruce-box {
+            background: #fffbeb; border-left: 3px solid #f59e0b; padding: 8px 10px;
+            margin-top: 6px; border-radius: 0 6px 6px 0; font-size: 0.8rem; color: #78350f;
+        }
+        .cruce-box ul { padding-left: 16px; margin-top: 4px; }
+        .cruce-box li { margin-bottom: 2px; }
 
-        /* Mapa */
-        #map { flex: 1; height: 100%; }
+        /* Control de capas estilizado en pestaña */
+        .layer-toggle {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 12px; background: #f8fafc; border: 1px solid var(--border);
+            border-radius: 8px; margin-bottom: 8px; cursor: pointer;
+        }
+        .layer-info { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; font-weight: 600; }
+        .swatch { width: 16px; height: 16px; border-radius: 4px; }
 
-        /* Leyenda de rutas */
-        .legend-item { display: flex; align-items: center; margin-bottom: 6px; font-size: 0.85rem; }
-        .color-box { width: 16px; height: 16px; border-radius: 3px; margin-right: 8px; }
+        /* Contenedor del Mapa y Leyenda Flotante Bonita */
+        #map-wrapper { flex: 1; position: relative; height: 100%; }
+        #map { width: 100%; height: 100%; }
+
+        .map-legend-floating {
+            position: absolute;
+            bottom: 24px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(6px);
+            padding: 12px 16px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            z-index: 999;
+            min-width: 185px;
+        }
+        .map-legend-floating h4 {
+            font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em;
+            color: #475569; margin-bottom: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;
+        }
+        .legend-row { display: flex; align-items: center; font-size: 0.82rem; font-weight: 600; color: #1e293b; margin-bottom: 5px; }
+        .legend-row:last-child { margin-bottom: 0; }
+        .legend-color { width: 14px; height: 14px; border-radius: 4px; margin-right: 8px; flex-shrink: 0; }
+
+        /* ESTILOS DE IMPRESIÓN / REPORTE EJECUTIVO PDF */
+        @media print {
+            body { display: block; height: auto; overflow: visible; background: white; }
+            .tabs, .control-panel, .leaflet-control-zoom, .leaflet-control-attribution { display: none !important; }
+            #sidebar {
+                width: 100%; box-shadow: none; display: block; height: auto;
+            }
+            .header { background: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #map-wrapper {
+                width: 100%; height: 420px; page-break-after: avoid; margin-bottom: 16px;
+                border: 1px solid #cbd5e1;
+            }
+            .tab-content { display: none !important; }
+            #tab-reporte { display: block !important; overflow: visible; padding: 10px 0; }
+            .report-card { break-inside: avoid; border: 1px solid #cbd5e1; }
+            .map-legend-floating { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
     </style>
 </head>
 <body>
 
 <div id="sidebar">
     <div class="header">
-        <h1>Visor Territorial - Distrito 15</h1>
-        <p>Análisis de Rutas, Colonias y Cruces Viales</p>
+        <h1>Visor Territorial — Distrito 15</h1>
+        <p>Reporte Ejecutivo de Rutas, Colonias y Conectividad Vial</p>
     </div>
 
     <div class="tabs">
-        <button class="tab-btn active" onclick="openTab('tab-reporte', event)">Reporte de Rutas</button>
-        <button class="tab-btn" onclick="openTab('tab-capas', event)">Capas y Leyenda</button>
+        <button class="tab-btn active" onclick="openTab('tab-reporte', event)">Reporte Ejecutivo</button>
+        <button class="tab-btn" onclick="openTab('tab-capas', event)">Capas del Mapa</button>
     </div>
 
     <!-- PESTAÑA 1: REPORTE -->
     <div id="tab-reporte" class="tab-content active">
-        <div class="control-group">
-            <label for="select-ruta">Selecciona una Ruta para analizar:</label>
-            <select id="select-ruta" onchange="generarReporteRuta()">
-                <option value="todas">Todas las rutas (Resumen general)</option>
-                <option value="ruta_1">Ruta 1</option>
-                <option value="ruta_2">Ruta 2</option>
-                <option value="ruta_3">Ruta 3</option>
-                <option value="ruta_4">Ruta 4</option>
+        <div class="control-panel">
+            <label for="select-ruta">Vista y Alcance del Reporte:</label>
+            <select id="select-ruta" onchange="actualizarVistaRuta()">
+                <option value="todas">Reporte General (Todas las Rutas)</option>
+                <option value="ruta_1">Reporte Ejecutivo — Ruta 1</option>
+                <option value="ruta_2">Reporte Ejecutivo — Ruta 2</option>
+                <option value="ruta_3">Reporte Ejecutivo — Ruta 3</option>
+                <option value="ruta_4">Reporte Ejecutivo — Ruta 4</option>
             </select>
-            <button class="btn btn-success" onclick="descargarReporteTXT()">⬇ Descargar Reporte Completo (.txt)</button>
+            <div class="btn-group">
+                <button class="btn btn-print" onclick="imprimirReporte()">🖨️ Mapa + Reporte PDF</button>
+                <button class="btn btn-txt" onclick="descargarReporteTXT()">⬇ Descargar Texto (.txt)</button>
+            </div>
         </div>
 
         <div id="contenedor-reporte">
-            <p style="font-size: 0.85rem; color: #64748b;">Cargando capas GeoJSON y calculando intersecciones...</p>
+            <p style="font-size: 0.85rem; color: #64748b;">Procesando cartografía del Distrito 15...</p>
         </div>
     </div>
 
     <!-- PESTAÑA 2: CAPAS -->
     <div id="tab-capas" class="tab-content">
-        <div class="report-card">
-            <h3>Simbología de Rutas</h3>
-            <div class="legend-item"><span class="color-box" style="background:#ef4444;"></span> Ruta 1</div>
-            <div class="legend-item"><span class="color-box" style="background:#3b82f6;"></span> Ruta 2</div>
-            <div class="legend-item"><span class="color-box" style="background:#10b981;"></span> Ruta 3</div>
-            <div class="legend-item"><span class="color-box" style="background:#f59e0b;"></span> Ruta 4</div>
-            <div class="legend-item"><span class="color-box" style="border: 2px dashed #475569; background: transparent;"></span> Límite Distrito 15</div>
-            <div class="legend-item"><span class="color-box" style="background: rgba(148, 163, 184, 0.3); border: 1px solid #64748b;"></span> Colonias</div>
-        </div>
-        <p style="font-size: 0.8rem; color: #64748b;">
-            * Utiliza el control de capas en la esquina superior derecha del mapa para encender o apagar capas individualmente.
+        <p style="font-size: 0.82rem; color: #64748b; margin-bottom: 12px;">
+            Activa o desactiva las capas visibles en el mapa:
         </p>
+
+        <label class="layer-toggle">
+            <span class="layer-info"><span class="swatch" style="border: 2px dashed #1e293b;"></span> Límite Distrito 15</span>
+            <input type="checkbox" checked onchange="toggleCapa('distrito', this.checked)">
+        </label>
+        <label class="layer-toggle">
+            <span class="layer-info"><span class="swatch" style="background: rgba(148, 163, 184, 0.35); border: 1px solid #64748b;"></span> Colonias Distrito 15</span>
+            <input type="checkbox" checked onchange="toggleCapa('colonias', this.checked)">
+        </label>
+        <label class="layer-toggle">
+            <span class="layer-info"><span class="swatch" style="background: #64748b; height: 4px;"></span> Red Vial (Calles y Avenidas)</span>
+            <input type="checkbox" onchange="toggleCapa('vialidades', this.checked)">
+        </label>
+        <label class="layer-toggle">
+            <span class="layer-info"><span class="swatch" style="background: #ef4444;"></span> Ruta 1</span>
+            <input type="checkbox" checked onchange="toggleCapa('ruta_1', this.checked)">
+        </label>
+        <label class="layer-toggle">
+            <span class="layer-info"><span class="swatch" style="background: #3b82f6;"></span> Ruta 2</span>
+            <input type="checkbox" checked onchange="toggleCapa('ruta_2', this.checked)">
+        </label>
+        <label class="layer-toggle">
+            <span class="layer-info"><span class="swatch" style="background: #10b981;"></span> Ruta 3</span>
+            <input type="checkbox" checked onchange="toggleCapa('ruta_3', this.checked)">
+        </label>
+        <label class="layer-toggle">
+            <span class="layer-info"><span class="swatch" style="background: #f59e0b;"></span> Ruta 4</span>
+            <input type="checkbox" checked onchange="toggleCapa('ruta_4', this.checked)">
+        </label>
     </div>
 </div>
 
-<div id="map"></div>
+<div id="map-wrapper">
+    <div id="map"></div>
+    <div class="map-legend-floating" id="leyenda-mapa">
+        <h4>Simbología Territorial</h4>
+        <div class="legend-row"><span class="legend-color" style="background:#ef4444;"></span> Ruta 1</div>
+        <div class="legend-row"><span class="legend-color" style="background:#3b82f6;"></span> Ruta 2</div>
+        <div class="legend-row"><span class="legend-color" style="background:#10b981;"></span> Ruta 3</div>
+        <div class="legend-row"><span class="legend-color" style="background:#f59e0b;"></span> Ruta 4</div>
+        <div class="legend-row"><span class="legend-color" style="border: 2px dashed #1e293b; background: transparent;"></span> Distrito 15</div>
+    </div>
+</div>
 
 <!-- Leaflet & Turf.js -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
 
 <script>
-    // 1. Inicializar Mapa con OpenStreetMap (Sin API Key)
-    const map = L.map('map').setView([19.4326, -99.1332], 13);
+    const map = L.map('map').setView([19.395, -99.115], 13);
 
-    const osmBase = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        attribution: '&copy; OpenStreetMap'
     }).addTo(map);
 
     const datos = {
@@ -147,6 +274,16 @@
         rutas: {}
     };
 
+    const capasLeaflet = {
+        distrito: null,
+        colonias: null,
+        vialidades: null,
+        ruta_1: null,
+        ruta_2: null,
+        ruta_3: null,
+        ruta_4: null
+    };
+
     const coloresRutas = {
         ruta_1: '#ef4444',
         ruta_2: '#3b82f6',
@@ -154,9 +291,7 @@
         ruta_4: '#f59e0b'
     };
 
-    const controlCapas = L.control.layers({ "Mapa Base (OSM)": osmBase }, {}, { collapsed: false }).addTo(map);
-
-    // Helpers de atributos según tus capas de QGIS
+    // Helpers de atributos
     function getCampoColonia(props) {
         if (!props) return "";
         if (props.colonia) return String(props.colonia).trim();
@@ -180,12 +315,12 @@
         if (!props) return { nombre: "", tipo: "", completa: "" };
         const nom = (props.NOMVIAL || props.nomvial || "").toString().trim();
         const tipo = (props.TIPOVIAL || props.tipovial || "").toString().trim();
-        if (!nom) return { nombre: "", tipo: tipo, completa: "" };
+        if (!nom) return { nombre: "", tipo, completa: "" };
         const completa = tipo ? `${tipo} ${nom}` : nom;
         return { nombre: nom, tipo, completa };
     }
 
-    // 2. Cargar todas las capas
+    // Cargar capas GeoJSON
     async function cargarCapas() {
         try {
             const [resDist, resCol, resVial, r1, r2, r3, r4] = await Promise.all([
@@ -204,49 +339,40 @@
             datos.rutas = { ruta_1: r1, ruta_2: r2, ruta_3: r3, ruta_4: r4 };
 
             // Distrito
-            const layerDistrito = L.geoJSON(resDist, {
+            capasLeaflet.distrito = L.geoJSON(resDist, {
                 style: { color: '#1e293b', weight: 3, dashArray: '6, 6', fillOpacity: 0 }
             }).addTo(map);
-            controlCapas.addOverlay(layerDistrito, "Distrito 15");
 
             // Colonias
-            const layerColonias = L.geoJSON(resCol, {
-                style: { color: '#64748b', weight: 1.5, fillColor: '#94a3b8', fillOpacity: 0.15 },
+            capasLeaflet.colonias = L.geoJSON(resCol, {
+                style: { color: '#64748b', weight: 1.2, fillColor: '#94a3b8', fillOpacity: 0.12 },
                 onEachFeature: (feature, layer) => {
                     const nomCol = getCampoColonia(feature.properties) || "Sin nombre";
-                    const cveCol = getCveColonia(feature.properties);
-                    layer.bindPopup(`<b>Colonia:</b> ${nomCol}${cveCol ? `<br><b>Clave:</b> ${cveCol}` : ""}`);
+                    layer.bindPopup(`<b>Colonia:</b> ${nomCol}`);
                 }
             }).addTo(map);
-            controlCapas.addOverlay(layerColonias, "Colonias");
 
-            // Vialidades
-            const layerVialidades = L.geoJSON(resVial, {
-                style: { color: '#475569', weight: 1.2, opacity: 0.7 },
+            // Vialidades (apagada al inicio para no saturar, encendible desde pestaña Capas)
+            capasLeaflet.vialidades = L.geoJSON(resVial, {
+                style: { color: '#475569', weight: 1.2, opacity: 0.75 },
                 onEachFeature: (feature, layer) => {
                     const vial = getNombreVialidad(feature.properties);
                     layer.bindPopup(`<b>Vialidad:</b> ${vial.completa || "Sin nombre"}`);
                 }
             });
-            controlCapas.addOverlay(layerVialidades, "Vialidades (Calles)");
 
             // Rutas 1 a 4
             Object.keys(datos.rutas).forEach((key, idx) => {
-                const layerRuta = L.geoJSON(datos.rutas[key], {
-                    style: { color: coloresRutas[key], weight: 4, fillColor: coloresRutas[key], fillOpacity: 0.35 },
+                capasLeaflet[key] = L.geoJSON(datos.rutas[key], {
+                    style: { color: coloresRutas[key], weight: 3.5, fillColor: coloresRutas[key], fillOpacity: 0.35 },
                     onEachFeature: (feature, layer) => {
                         const colRuta = getCampoColonia(feature.properties);
-                        const cveRuta = getCveColonia(feature.properties);
-                        let extra = "";
-                        if (colRuta) extra += `<br><b>Colonia:</b> ${colRuta}`;
-                        if (cveRuta) extra += `<br><b>Clave:</b> ${cveRuta}`;
-                        layer.bindPopup(`<b>Ruta ${idx + 1}</b>${extra}`);
+                        layer.bindPopup(`<b>Ruta ${idx + 1}</b>${colRuta ? `<br><b>Colonia:</b> ${colRuta}` : ""}`);
                     }
                 }).addTo(map);
-                controlCapas.addOverlay(layerRuta, `Ruta ${idx + 1}`);
             });
 
-            map.fitBounds(layerDistrito.getBounds());
+            map.fitBounds(capasLeaflet.distrito.getBounds());
             generarReporteRuta();
 
         } catch (error) {
@@ -258,11 +384,92 @@
         }
     }
 
-    // 3. Análisis por Ruta (5 colonias por ruta via cve_col / colonia)
+    // Encender / apagar capas desde el panel lateral
+    function toggleCapa(nombreCapa, visible) {
+        const layer = capasLeaflet[nombreCapa];
+        if (!layer) return;
+        if (visible) {
+            layer.addTo(map);
+        } else {
+            map.removeLayer(layer);
+        }
+    }
+
+    // Zoom y resaltado al cambiar de ruta en el selector
+    function actualizarVistaRuta() {
+        const seleccion = document.getElementById('select-ruta').value;
+        const leyenda = document.getElementById('leyenda-mapa');
+
+        if (seleccion === 'todas') {
+            // Mostrar todas las rutas con estilo estándar y hacer zoom al Distrito 15
+            Object.keys(datos.rutas).forEach(key => {
+                if (!map.hasLayer(capasLeaflet[key])) capasLeaflet[key].addTo(map);
+                capasLeaflet[key].setStyle({
+                    color: coloresRutas[key],
+                    weight: 3.5,
+                    fillColor: coloresRutas[key],
+                    fillOpacity: 0.35,
+                    opacity: 1
+                });
+            });
+            if (capasLeaflet.distrito) {
+                map.fitBounds(capasLeaflet.distrito.getBounds(), { padding: [20, 20] });
+            }
+            leyenda.innerHTML = `
+                <h4>Simbología Territorial</h4>
+                <div class="legend-row"><span class="legend-color" style="background:#ef4444;"></span> Ruta 1</div>
+                <div class="legend-row"><span class="legend-color" style="background:#3b82f6;"></span> Ruta 2</div>
+                <div class="legend-row"><span class="legend-color" style="background:#10b981;"></span> Ruta 3</div>
+                <div class="legend-row"><span class="legend-color" style="background:#f59e0b;"></span> Ruta 4</div>
+                <div class="legend-row"><span class="legend-color" style="border: 2px dashed #1e293b; background: transparent;"></span> Distrito 15</div>
+            `;
+        } else {
+            // Atenuar las otras rutas, resaltar la elegida y hacer zoom a ella
+            const numRuta = seleccion.split('_')[1];
+            Object.keys(datos.rutas).forEach(key => {
+                if (!map.hasLayer(capasLeaflet[key])) capasLeaflet[key].addTo(map);
+                if (key === seleccion) {
+                    capasLeaflet[key].setStyle({
+                        color: coloresRutas[key],
+                        weight: 4.5,
+                        fillColor: coloresRutas[key],
+                        fillOpacity: 0.45,
+                        opacity: 1
+                    });
+                    capasLeaflet[key].bringToFront();
+                } else {
+                    capasLeaflet[key].setStyle({
+                        color: '#94a3b8',
+                        weight: 1.5,
+                        fillColor: '#cbd5e1',
+                        fillOpacity: 0.1,
+                        opacity: 0.4
+                    });
+                }
+            });
+
+            if (capasLeaflet[seleccion]) {
+                map.fitBounds(capasLeaflet[seleccion].getBounds(), { padding: [35, 35] });
+            }
+
+            leyenda.innerHTML = `
+                <h4>Simbología — Ruta ${numRuta}</h4>
+                <div class="legend-row"><span class="legend-color" style="background:${coloresRutas[seleccion]};"></span> Ruta ${numRuta} (Zona Activa)</div>
+                <div class="legend-row"><span class="legend-color" style="background:rgba(148,163,184,0.2); border:1px solid #64748b;"></span> Colonias Colindantes</div>
+                <div class="legend-row"><span class="legend-color" style="border: 2px dashed #1e293b; background: transparent;"></span> Límite Distrito 15</div>
+            `;
+        }
+
+        generarReporteRuta();
+    }
+
+    // Análisis Espacial (con buffer de 25m para capturar avenidas limítrofes como Av. Santiago)
     function analizarRuta(rutaKey) {
         const rutaGeo = datos.rutas[rutaKey];
         const resultado = {
+            key: rutaKey,
             nombre: rutaKey.replace('_', ' ').toUpperCase(),
+            color: coloresRutas[rutaKey],
             colonias: []
         };
 
@@ -282,9 +489,18 @@
             return (cve && cvesRuta.has(cve)) || (nom && nombresRuta.has(nom));
         });
 
+        // Pre-calcular buffers de 25 metros de todas las colonias para detectar vialidades eje/límite
+        const coloniasConBuffer = datos.colonias.features.map(cf => ({
+            feature: cf,
+            nombre: getCampoColonia(cf.properties),
+            cve: getCveColonia(cf.properties),
+            buffered: turf.buffer(cf, 0.025, { units: 'kilometers' })
+        }));
+
         coloniasDeRuta.forEach(colFeature => {
             const nombreColonia = getCampoColonia(colFeature.properties) || getCveColonia(colFeature.properties);
             const cveColonia = getCveColonia(colFeature.properties);
+            const colBuffer = turf.buffer(colFeature, 0.025, { units: 'kilometers' });
 
             let colObj = resultado.colonias.find(c =>
                 (cveColonia && c.cve === cveColonia) ||
@@ -303,7 +519,8 @@
             }
 
             datos.vialidades.features.forEach(vialFeature => {
-                if (turf.booleanIntersects(vialFeature, colFeature)) {
+                // Intersección directa O dentro del margen limítrofe de 25 metros
+                if (turf.booleanIntersects(vialFeature, colFeature) || turf.booleanIntersects(vialFeature, colBuffer)) {
                     const vial = getNombreVialidad(vialFeature.properties);
                     if (!vial.completa) return;
 
@@ -321,15 +538,14 @@
                         colObj.calles.add(vial.completa);
                     }
 
-                    datos.colonias.features.forEach(otraCol => {
-                        const nombreOtra = getCampoColonia(otraCol.properties);
-                        const cveOtra = getCveColonia(otraCol.properties);
+                    // Detectar cruces / colindancias con otras colonias usando el margen de 25m
+                    coloniasConBuffer.forEach(otra => {
                         const esMismaColonia =
-                            (cveColonia && cveOtra && cveColonia === cveOtra) ||
-                            (nombreOtra && nombreOtra.toLowerCase() === nombreColonia.toLowerCase());
+                            (cveColonia && otra.cve && cveColonia === otra.cve) ||
+                            (otra.nombre && otra.nombre.toLowerCase() === nombreColonia.toLowerCase());
 
-                        if (!esMismaColonia && nombreOtra && turf.booleanIntersects(vialFeature, otraCol)) {
-                            colObj.cruces.add(`Si vas o cruzas por <b>${vial.completa}</b>, entras/colindas con <b>${nombreOtra}</b>.`);
+                        if (!esMismaColonia && otra.nombre && turf.booleanIntersects(vialFeature, otra.buffered)) {
+                            colObj.cruces.add(`Si vas o cruzas por <b>${vial.completa}</b>, conectas/entras con <b>${otra.nombre}</b>.`);
                         }
                     });
                 }
@@ -337,7 +553,6 @@
         });
 
         resultado.colonias = resultado.colonias.map(c => ({
-            cve: c.cve,
             nombre: c.nombre,
             vialidadesPrincipales: Array.from(c.vialidadesPrincipales).sort(),
             calles: Array.from(c.calles).sort(),
@@ -347,7 +562,7 @@
         return resultado;
     }
 
-    // 4. Renderizar Reporte en Pantalla
+    // Renderizar Reporte Ejecutivo (General o por Ruta)
     function generarReporteRuta() {
         const seleccion = document.getElementById('select-ruta').value;
         const contenedor = document.getElementById('contenedor-reporte');
@@ -357,26 +572,53 @@
             ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4']
             : [seleccion];
 
-        rutasAProcesar.forEach(rKey => {
-            const info = analizarRuta(rKey);
+        const analisisRutas = rutasAProcesar.map(rKey => analizarRuta(rKey));
+
+        // Encabezado de Resumen Ejecutivo
+        if (seleccion === 'todas') {
+            const totalColonias = analisisRutas.reduce((acc, r) => acc + r.colonias.length, 0);
+            contenedor.innerHTML += `
+                <div class="exec-summary">
+                    <h2>📊 Reporte Ejecutivo General — Distrito 15</h2>
+                    <p>Cobertura territorial estructurada en <b>4 rutas operativas</b> que integran un total de <b>${totalColonias} colonias</b>. A continuación se detalla la composición vial y los puntos de cruce inter-colonia por cada ruta.</p>
+                </div>
+            `;
+        } else {
+            const r = analisisRutas[0];
+            const listaCols = r.colonias.map(c => c.nombre).join(', ');
+            contenedor.innerHTML += `
+                <div class="exec-summary">
+                    <h2>📋 Reporte Ejecutivo — ${r.nombre}</h2>
+                    <p>Esta ruta abarca <b>${r.colonias.length} colonias</b>: <b>${listaCols}</b>. Incluye vialidades principales de acceso, calles internas y referencias de cruce hacia colonias vecinas.</p>
+                </div>
+            `;
+        }
+
+        // Tarjetas por Ruta
+        analisisRutas.forEach(info => {
             let html = `<div class="report-card">
-                <h3>${info.nombre} <span class="badge">${info.colonias.length} colonias</span></h3>`;
+                <div class="report-card-header">
+                    <h3><span class="dot-ruta" style="background:${info.color};"></span> ${info.nombre}</h3>
+                    <span class="badge">${info.colonias.length} colonias</span>
+                </div>`;
 
             if (info.colonias.length === 0) {
-                html += `<p style="font-size:0.82rem; color:#64748b;">No se encontraron colonias para esta ruta.</p>`;
+                html += `<p style="font-size:0.82rem; color:#64748b;">No se encontraron colonias asociadas.</p>`;
             } else {
                 info.colonias.forEach(col => {
-                    html += `<h4>📍 Colonia: ${col.nombre}${col.cve ? ` (${col.cve})` : ""}</h4>`;
-                    html += `<p style="font-size:0.8rem; color:#334155; margin-bottom:4px;"><b>Avenidas / Viales principales (${col.vialidadesPrincipales.length}):</b> ${col.vialidadesPrincipales.length ? col.vialidadesPrincipales.join(', ') : 'Ninguna identificada'}</p>`;
-                    html += `<p style="font-size:0.8rem; color:#475569;"><b>Calles (${col.calles.length}):</b> ${col.calles.slice(0, 20).join(', ')}${col.calles.length > 20 ? ` <i>(+${col.calles.length - 20} más en el .txt)</i>` : ''}</p>`;
+                    html += `<div class="colonia-block">
+                        <h4>📍 ${col.nombre}</h4>
+                        <div class="vial-row"><strong>Avenidas y vialidades principales (${col.vialidadesPrincipales.length}):</strong> ${col.vialidadesPrincipales.length ? col.vialidadesPrincipales.join(', ') : 'Sin vialidades primarias registradas'}</div>
+                        <div class="vial-row"><strong>Calles (${col.calles.length}):</strong> ${col.calles.join(', ')}</div>`;
 
                     if (col.cruces.length > 0) {
-                        html += `<div class="cruce-item"><b>Cruces y colindancias:</b><ul class="report-list">`;
-                        col.cruces.slice(0, 8).forEach(c => {
+                        html += `<div class="cruce-box"><strong>Referencias de cruce y colindancia:</strong><ul>`;
+                        col.cruces.slice(0, 10).forEach(c => {
                             html += `<li>${c}</li>`;
                         });
                         html += `</ul></div>`;
                     }
+                    html += `</div>`;
                 });
             }
             html += `</div>`;
@@ -384,20 +626,39 @@
         });
     }
 
-    // 5. Descargar Reporte Completo en Texto
+    // Imprimir / Guardar PDF con Mapa + Leyenda + Reporte
+    function imprimirReporte() {
+        // Asegurar que la pestaña de reporte esté activa antes de imprimir
+        openTab('tab-reporte');
+        setTimeout(() => {
+            map.invalidateSize();
+            window.print();
+        }, 300);
+    }
+
+    // Descargar Reporte en TXT (respeta si elegiste General o una Ruta específica)
     function descargarReporteTXT() {
-        let texto = "REPORTE TERRITORIAL DE RUTAS, COLONIAS, VIALIDADES Y CRUCES - DISTRITO 15\n";
+        const seleccion = document.getElementById('select-ruta').value;
+        const rutasAProcesar = seleccion === 'todas'
+            ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4']
+            : [seleccion];
+
+        const titulo = seleccion === 'todas'
+            ? "REPORTE EJECUTIVO GENERAL — DISTRITO 15"
+            : `REPORTE EJECUTIVO — ${seleccion.replace('_', ' ').toUpperCase()} (DISTRITO 15)`;
+
+        let texto = `${titulo}\n`;
         texto += "==========================================================================\n\n";
 
-        ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'].forEach(rKey => {
+        rutasAProcesar.forEach(rKey => {
             const info = analizarRuta(rKey);
             texto += `*** ${info.nombre} (${info.colonias.length} colonias) ***\n`;
             info.colonias.forEach(col => {
-                texto += `\n  - COLONIA: ${col.nombre}${col.cve ? ` [${col.cve}]` : ""}\n`;
-                texto += `    Avenidas / Viales principales: ${col.vialidadesPrincipales.length ? col.vialidadesPrincipales.join(', ') : 'Ninguna identificada'}\n`;
-                texto += `    Calles: ${col.calles.length ? col.calles.join(', ') : 'Ninguna identificada'}\n`;
+                texto += `\n  - COLONIA: ${col.nombre}\n`;
+                texto += `    Avenidas / Vialidades principales: ${col.vialidadesPrincipales.length ? col.vialidadesPrincipales.join(', ') : 'Ninguna'}\n`;
+                texto += `    Calles: ${col.calles.length ? col.calles.join(', ') : 'Ninguna'}\n`;
                 if (col.cruces.length > 0) {
-                    texto += `    Cruces / Colindancias:\n`;
+                    texto += `    Cruces y colindancias:\n`;
                     col.cruces.forEach(c => {
                         texto += `      * ${c.replace(/<[^>]*>/g, '')}\n`;
                     });
@@ -406,10 +667,14 @@
             texto += "\n--------------------------------------------------------------------------\n\n";
         });
 
+        const nombreArchivo = seleccion === 'todas'
+            ? 'Reporte_Ejecutivo_General_Distrito15.txt'
+            : `Reporte_Ejecutivo_${seleccion.toUpperCase()}_Distrito15.txt`;
+
         const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = 'Reporte_Rutas_Colonias_Distrito15.txt';
+        link.download = nombreArchivo;
         link.click();
     }
 
@@ -417,7 +682,11 @@
         document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById(tabId).classList.add('active');
-        if (e) e.target.classList.add('active');
+        if (e && e.target) {
+            e.target.classList.add('active');
+        } else {
+            document.querySelector(`.tab-btn[onclick*="${tabId}"]`).classList.add('active');
+        }
     }
 
     cargarCapas();
