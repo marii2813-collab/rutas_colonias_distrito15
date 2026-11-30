@@ -14,7 +14,7 @@
         
         /* Panel Lateral */
         #sidebar {
-            width: 420px;
+            width: 440px;
             background: #ffffff;
             box-shadow: 2px 0 10px rgba(0,0,0,0.1);
             display: flex;
@@ -46,13 +46,10 @@
         select, button.btn {
             width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.9rem;
         }
-        button.btn-primary {
-            background: #2563eb; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 8px;
-        }
-        button.btn-primary:hover { background: #1d4ed8; }
         button.btn-success {
             background: #059669; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 10px;
         }
+        button.btn-success:hover { background: #047857; }
         
         /* Reporte */
         .report-card {
@@ -60,8 +57,8 @@
             padding: 14px; margin-bottom: 14px;
         }
         .report-card h3 { font-size: 0.95rem; color: #1e293b; margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
-        .report-card h4 { font-size: 0.85rem; color: #2563eb; margin: 8px 0 4px; }
-        .report-list { padding-left: 18px; font-size: 0.82rem; color: #334155; line-height: 1.5; }
+        .report-card h4 { font-size: 0.85rem; color: #2563eb; margin: 10px 0 4px; }
+        .report-list { padding-left: 18px; font-size: 0.8rem; color: #334155; line-height: 1.5; }
         .badge {
             display: inline-block; padding: 2px 6px; font-size: 0.72rem; border-radius: 4px;
             background: #e0e7ff; color: #3730a3; font-weight: 600; margin-left: 4px;
@@ -88,8 +85,8 @@
     </div>
 
     <div class="tabs">
-        <button class="tab-btn active" onclick="openTab('tab-reporte')">Reporte de Rutas</button>
-        <button class="tab-btn" onclick="openTab('tab-capas')">Capas y Leyenda</button>
+        <button class="tab-btn active" onclick="openTab('tab-reporte', event)">Reporte de Rutas</button>
+        <button class="tab-btn" onclick="openTab('tab-capas', event)">Capas y Leyenda</button>
     </div>
 
     <!-- PESTAÑA 1: REPORTE -->
@@ -135,13 +132,14 @@
 <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
 
 <script>
-    // 1. Inicializar Mapa
+    // 1. Inicializar Mapa con OpenStreetMap (Sin API Key)
     const map = L.map('map').setView([19.4326, -99.1332], 13);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
+
+    const osmBase = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
     }).addTo(map);
 
-    // Almacén de datos GeoJSON
     const datos = {
         distrito: null,
         colonias: null,
@@ -156,24 +154,36 @@
         ruta_4: '#f59e0b'
     };
 
-    const controlCapas = L.control.layers(null, {}, { collapsed: false }).addTo(map);
+    const controlCapas = L.control.layers({ "Mapa Base (OSM)": osmBase }, {}, { collapsed: false }).addTo(map);
 
-    // Función auxiliar para obtener el nombre de la colonia o calle sin importar mayúsculas
-    function getNombre(props, posiblesCampos, fallback = "Sin nombre") {
-        if (!props) return fallback;
-        for (let campo of posiblesCampos) {
-            if (props[campo]) return String(props[campo]).trim();
-        }
-        // Si no coincide ninguno, toma la primera propiedad de texto que encuentre
+    // Helpers de atributos según tus capas de QGIS
+    function getCampoColonia(props) {
+        if (!props) return "";
+        if (props.colonia) return String(props.colonia).trim();
+        if (props.COLONIA) return String(props.COLONIA).trim();
         for (let key in props) {
-            if (typeof props[key] === 'string' && props[key].trim() !== '') return props[key].trim();
+            if (key.toLowerCase() === 'colonia' && props[key]) {
+                return String(props[key]).trim();
+            }
         }
-        return fallback;
+        return "";
     }
 
-    // AJUSTAR NOMBRE DEL CAMPO si tus GeoJSON tienen columnas específicas
-    const CAMPOS_COLONIA = ['COLONIA', 'NOMBRE', 'NOM_COL', 'nom_col', 'nombre', 'SETT_NAME'];
-    const CAMPOS_CALLE = ['NOMVIAL', 'NOMBRE', 'CALLE', 'nomvial', 'nombre', 'FULLNAME', 'name'];
+    function getCveColonia(props) {
+        if (!props) return "";
+        if (props.cve_col) return String(props.cve_col).trim();
+        if (props.CVE_COL) return String(props.CVE_COL).trim();
+        return "";
+    }
+
+    function getNombreVialidad(props) {
+        if (!props) return { nombre: "", tipo: "", completa: "" };
+        const nom = (props.NOMVIAL || props.nomvial || "").toString().trim();
+        const tipo = (props.TIPOVIAL || props.tipovial || "").toString().trim();
+        if (!nom) return { nombre: "", tipo: tipo, completa: "" };
+        const completa = tipo ? `${tipo} ${nom}` : nom;
+        return { nombre: nom, tipo, completa };
+    }
 
     // 2. Cargar todas las capas
     async function cargarCapas() {
@@ -193,59 +203,62 @@
             datos.vialidades = resVial;
             datos.rutas = { ruta_1: r1, ruta_2: r2, ruta_3: r3, ruta_4: r4 };
 
-            // Dibujar Distrito
+            // Distrito
             const layerDistrito = L.geoJSON(resDist, {
                 style: { color: '#1e293b', weight: 3, dashArray: '6, 6', fillOpacity: 0 }
             }).addTo(map);
             controlCapas.addOverlay(layerDistrito, "Distrito 15");
 
-            // Dibujar Colonias
+            // Colonias
             const layerColonias = L.geoJSON(resCol, {
                 style: { color: '#64748b', weight: 1.5, fillColor: '#94a3b8', fillOpacity: 0.15 },
                 onEachFeature: (feature, layer) => {
-                    const nomCol = getNombre(feature.properties, CAMPOS_COLONIA);
-                    layer.bindPopup(`<b>Colonia:</b> ${nomCol}`);
+                    const nomCol = getCampoColonia(feature.properties) || "Sin nombre";
+                    const cveCol = getCveColonia(feature.properties);
+                    layer.bindPopup(`<b>Colonia:</b> ${nomCol}${cveCol ? `<br><b>Clave:</b> ${cveCol}` : ""}`);
                 }
             }).addTo(map);
             controlCapas.addOverlay(layerColonias, "Colonias");
 
-            // Dibujar Vialidades
+            // Vialidades
             const layerVialidades = L.geoJSON(resVial, {
-                style: { color: '#475569', weight: 1, opacity: 0.6 },
+                style: { color: '#475569', weight: 1.2, opacity: 0.7 },
                 onEachFeature: (feature, layer) => {
-                    const nomCalle = getNombre(feature.properties, CAMPOS_CALLE);
-                    layer.bindPopup(`<b>Vialidad:</b> ${nomCalle}`);
+                    const vial = getNombreVialidad(feature.properties);
+                    layer.bindPopup(`<b>Vialidad:</b> ${vial.completa || "Sin nombre"}`);
                 }
             });
             controlCapas.addOverlay(layerVialidades, "Vialidades (Calles)");
 
-            // Dibujar las 4 Rutas
+            // Rutas 1 a 4
             Object.keys(datos.rutas).forEach((key, idx) => {
                 const layerRuta = L.geoJSON(datos.rutas[key], {
                     style: { color: coloresRutas[key], weight: 4, fillColor: coloresRutas[key], fillOpacity: 0.35 },
                     onEachFeature: (feature, layer) => {
-                        layer.bindPopup(`<b>Ruta ${idx + 1}</b>`);
+                        const colRuta = getCampoColonia(feature.properties);
+                        const cveRuta = getCveColonia(feature.properties);
+                        let extra = "";
+                        if (colRuta) extra += `<br><b>Colonia:</b> ${colRuta}`;
+                        if (cveRuta) extra += `<br><b>Clave:</b> ${cveRuta}`;
+                        layer.bindPopup(`<b>Ruta ${idx + 1}</b>${extra}`);
                     }
                 }).addTo(map);
                 controlCapas.addOverlay(layerRuta, `Ruta ${idx + 1}`);
             });
 
-            // Ajustar zoom al distrito
             map.fitBounds(layerDistrito.getBounds());
-
-            // Generar reporte inicial
             generarReporteRuta();
 
         } catch (error) {
             console.error("Error cargando GeoJSON:", error);
-            document.getElementById('contenedor-reporte').innerHTML = 
+            document.getElementById('contenedor-reporte').innerHTML =
                 `<div class="report-card" style="border-color:#ef4444; color:#b91c1c;">
-                    <b>Error al cargar las capas.</b> Asegúrate de que los archivos .geojson estén dentro de la carpeta <code>/capas/</code> en GitHub.
+                    <b>Error al cargar las capas.</b> Verifica que todos los archivos .geojson estén en la carpeta <code>/capas/</code>.
                 </div>`;
         }
     }
 
-    // 3. Lógica Espacial: Cruzar Rutas -> Colonias -> Calles y Cruces
+    // 3. Análisis por Ruta (5 colonias por ruta via cve_col / colonia)
     function analizarRuta(rutaKey) {
         const rutaGeo = datos.rutas[rutaKey];
         const resultado = {
@@ -253,48 +266,83 @@
             colonias: []
         };
 
-        // Revisar qué colonias intersectan con la ruta
-        datos.colonias.features.forEach(colFeature => {
-            let intersectaRuta = false;
-            turf.flattenEach(rutaGeo, (rFeat) => {
-                if (turf.booleanIntersects(rFeat, colFeature)) {
-                    intersectaRuta = true;
+        const cvesRuta = new Set();
+        const nombresRuta = new Set();
+
+        rutaGeo.features.forEach(f => {
+            const cve = getCveColonia(f.properties);
+            const nom = getCampoColonia(f.properties);
+            if (cve) cvesRuta.add(cve.toLowerCase());
+            if (nom) nombresRuta.add(nom.toLowerCase());
+        });
+
+        const coloniasDeRuta = datos.colonias.features.filter(colFeature => {
+            const cve = getCveColonia(colFeature.properties).toLowerCase();
+            const nom = getCampoColonia(colFeature.properties).toLowerCase();
+            return (cve && cvesRuta.has(cve)) || (nom && nombresRuta.has(nom));
+        });
+
+        coloniasDeRuta.forEach(colFeature => {
+            const nombreColonia = getCampoColonia(colFeature.properties) || getCveColonia(colFeature.properties);
+            const cveColonia = getCveColonia(colFeature.properties);
+
+            let colObj = resultado.colonias.find(c =>
+                (cveColonia && c.cve === cveColonia) ||
+                c.nombre.toLowerCase() === nombreColonia.toLowerCase()
+            );
+
+            if (!colObj) {
+                colObj = {
+                    cve: cveColonia,
+                    nombre: nombreColonia,
+                    vialidadesPrincipales: new Set(),
+                    calles: new Set(),
+                    cruces: new Set()
+                };
+                resultado.colonias.push(colObj);
+            }
+
+            datos.vialidades.features.forEach(vialFeature => {
+                if (turf.booleanIntersects(vialFeature, colFeature)) {
+                    const vial = getNombreVialidad(vialFeature.properties);
+                    if (!vial.completa) return;
+
+                    const tipoUpper = vial.tipo.toUpperCase();
+                    if (
+                        tipoUpper.includes("AVENIDA") ||
+                        tipoUpper.includes("CALZADA") ||
+                        tipoUpper.includes("EJE") ||
+                        tipoUpper.includes("VIADUCTO") ||
+                        tipoUpper.includes("BLVD") ||
+                        tipoUpper.includes("BOULEVARD")
+                    ) {
+                        colObj.vialidadesPrincipales.add(vial.completa);
+                    } else {
+                        colObj.calles.add(vial.completa);
+                    }
+
+                    datos.colonias.features.forEach(otraCol => {
+                        const nombreOtra = getCampoColonia(otraCol.properties);
+                        const cveOtra = getCveColonia(otraCol.properties);
+                        const esMismaColonia =
+                            (cveColonia && cveOtra && cveColonia === cveOtra) ||
+                            (nombreOtra && nombreOtra.toLowerCase() === nombreColonia.toLowerCase());
+
+                        if (!esMismaColonia && nombreOtra && turf.booleanIntersects(vialFeature, otraCol)) {
+                            colObj.cruces.add(`Si vas o cruzas por <b>${vial.completa}</b>, entras/colindas con <b>${nombreOtra}</b>.`);
+                        }
+                    });
                 }
             });
-
-            if (intersectaRuta) {
-                const nombreColonia = getNombre(colFeature.properties, CAMPOS_COLONIA);
-                const callesEnColonia = new Set();
-                const crucesConOtrasColonias = [];
-
-                // Buscar calles dentro o tocando esta colonia
-                datos.vialidades.features.forEach(vialFeature => {
-                    if (turf.booleanIntersects(vialFeature, colFeature)) {
-                        const nombreCalle = getNombre(vialFeature.properties, CAMPOS_CALLE);
-                        if (nombreCalle !== "Sin nombre") {
-                            callesEnColonia.add(nombreCalle);
-                        }
-
-                        // Verificar si esta misma calle cruza hacia OTRA colonia
-                        datos.colonias.features.forEach(otraCol => {
-                            const nombreOtraCol = getNombre(otraCol.properties, CAMPOS_COLONIA);
-                            if (nombreOtraCol !== nombreColonia && turf.booleanIntersects(vialFeature, otraCol)) {
-                                const textoCruce = `Si cruzas o sigues por <b>${nombreCalle}</b>, conectas/entras con <b>${nombreOtraCol}</b>.`;
-                                if (!crucesConOtrasColonias.includes(textoCruce)) {
-                                    crucesConOtrasColonias.push(textoCruce);
-                                }
-                            }
-                        });
-                    }
-                });
-
-                resultado.colonias.push({
-                    nombre: nombreColonia,
-                    calles: Array.from(callesEnColonia).sort(),
-                    cruces: crucesConOtrasColonias
-                });
-            }
         });
+
+        resultado.colonias = resultado.colonias.map(c => ({
+            cve: c.cve,
+            nombre: c.nombre,
+            vialidadesPrincipales: Array.from(c.vialidadesPrincipales).sort(),
+            calles: Array.from(c.calles).sort(),
+            cruces: Array.from(c.cruces)
+        }));
 
         return resultado;
     }
@@ -305,8 +353,8 @@
         const contenedor = document.getElementById('contenedor-reporte');
         contenedor.innerHTML = '';
 
-        const rutasAProcesar = seleccion === 'todas' 
-            ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'] 
+        const rutasAProcesar = seleccion === 'todas'
+            ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4']
             : [seleccion];
 
         rutasAProcesar.forEach(rKey => {
@@ -315,15 +363,16 @@
                 <h3>${info.nombre} <span class="badge">${info.colonias.length} colonias</span></h3>`;
 
             if (info.colonias.length === 0) {
-                html += `<p style="font-size:0.82rem; color:#64748b;">No se detectaron colonias superpuestas con esta ruta.</p>`;
+                html += `<p style="font-size:0.82rem; color:#64748b;">No se encontraron colonias para esta ruta.</p>`;
             } else {
                 info.colonias.forEach(col => {
-                    html += `<h4>📍 Colonia: ${col.nombre}</h4>`;
-                    html += `<p style="font-size:0.8rem; color:#475569;"><b>Calles que la conforman (${col.calles.length}):</b> ${col.calles.slice(0, 15).join(', ')}${col.calles.length > 15 ? '...' : ''}</p>`;
-                    
+                    html += `<h4>📍 Colonia: ${col.nombre}${col.cve ? ` (${col.cve})` : ""}</h4>`;
+                    html += `<p style="font-size:0.8rem; color:#334155; margin-bottom:4px;"><b>Avenidas / Viales principales (${col.vialidadesPrincipales.length}):</b> ${col.vialidadesPrincipales.length ? col.vialidadesPrincipales.join(', ') : 'Ninguna identificada'}</p>`;
+                    html += `<p style="font-size:0.8rem; color:#475569;"><b>Calles (${col.calles.length}):</b> ${col.calles.slice(0, 20).join(', ')}${col.calles.length > 20 ? ` <i>(+${col.calles.length - 20} más en el .txt)</i>` : ''}</p>`;
+
                     if (col.cruces.length > 0) {
-                        html += `<div class="cruce-item"><b>Referencias de cruce:</b><ul class="report-list">`;
-                        col.cruces.slice(0, 6).forEach(c => {
+                        html += `<div class="cruce-item"><b>Cruces y colindancias:</b><ul class="report-list">`;
+                        col.cruces.slice(0, 8).forEach(c => {
                             html += `<li>${c}</li>`;
                         });
                         html += `</ul></div>`;
@@ -337,23 +386,24 @@
 
     // 5. Descargar Reporte Completo en Texto
     function descargarReporteTXT() {
-        let texto = "REPORTE TERRITORIAL DE RUTAS, COLONIAS Y CRUCES VIALES - DISTRITO 15\n";
-        texto += "=====================================================================\n\n";
+        let texto = "REPORTE TERRITORIAL DE RUTAS, COLONIAS, VIALIDADES Y CRUCES - DISTRITO 15\n";
+        texto += "==========================================================================\n\n";
 
         ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'].forEach(rKey => {
             const info = analizarRuta(rKey);
             texto += `*** ${info.nombre} (${info.colonias.length} colonias) ***\n`;
             info.colonias.forEach(col => {
-                texto += `\n  - COLONIA: ${col.nombre}\n`;
-                texto += `    Calles que la conforman: ${col.calles.join(', ')}\n`;
+                texto += `\n  - COLONIA: ${col.nombre}${col.cve ? ` [${col.cve}]` : ""}\n`;
+                texto += `    Avenidas / Viales principales: ${col.vialidadesPrincipales.length ? col.vialidadesPrincipales.join(', ') : 'Ninguna identificada'}\n`;
+                texto += `    Calles: ${col.calles.length ? col.calles.join(', ') : 'Ninguna identificada'}\n`;
                 if (col.cruces.length > 0) {
-                    texto += `    Cruces y colindancias:\n`;
+                    texto += `    Cruces / Colindancias:\n`;
                     col.cruces.forEach(c => {
                         texto += `      * ${c.replace(/<[^>]*>/g, '')}\n`;
                     });
                 }
             });
-            texto += "\n---------------------------------------------------------------------\n\n";
+            texto += "\n--------------------------------------------------------------------------\n\n";
         });
 
         const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
@@ -363,11 +413,11 @@
         link.click();
     }
 
-    function openTab(tabId) {
+    function openTab(tabId, e) {
         document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById(tabId).classList.add('active');
-        event.target.classList.add('active');
+        if (e) e.target.classList.add('active');
     }
 
     cargarCapas();
