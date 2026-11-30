@@ -122,15 +122,16 @@
         .colonia-label-interes {
             position: relative;
             transform: translate(-50%, -50%);
-            color: #0f172a;
+            color: #020617;
             font-size: var(--lbl-size, 10px);
-            font-weight: 600;
+            font-weight: 700;
             line-height: 1.15;
             text-align: center;
             width: max-content;
             max-width: 120px;
             white-space: normal;
-            text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
+            text-shadow: -1px 0 #fff, 1px 0 #fff, 0 -1px #fff, 0 1px #fff, 0 0 3px #fff;
+            overflow-wrap: anywhere;
             pointer-events: none;
         }
         .leaflet-tooltip-top:before, .leaflet-tooltip-bottom:before { display: none; }
@@ -169,6 +170,7 @@
 
         /* Compartir ubicación */
         [hidden] { display: none !important; }
+        .colonia-label-interes.oculta { display: none !important; }
         .btn-ubicacion {
             position: absolute; bottom: 22px; left: 20px; z-index: 999;
             background: #1e293b; color: #ffffff; border: none; border-radius: 8px;
@@ -486,21 +488,43 @@
     };
 
     // Tamaño de las etiquetas según el zoom de cada mapa (vista principal e impresa son independientes)
-    // Factor de escala de las etiquetas: baja este número para hacerlas más pequeñas (0.7 = 30 % menos)
-    const FACTOR_ETIQUETAS = 0.7;
+    // Factor de escala de las etiquetas: baja este número para hacerlas más pequeñas, súbelo para agrandarlas
+    const FACTOR_ETIQUETAS = 1.0;
 
     function tamanoEtiquetaPorZoom(zoom) {
         let base;
-        if (zoom >= 15) base = 12;
-        else if (zoom >= 14) base = 10.5;
-        else if (zoom >= 13) base = 9;
-        else base = 8;
+        if (zoom >= 17) base = 11.5;
+        else if (zoom >= 16) base = 10.5;
+        else if (zoom >= 15) base = 9;
+        else if (zoom >= 14) base = 7.5;
+        else if (zoom >= 13) base = 6.5;
+        else base = 5.5;
         return Math.round(base * FACTOR_ETIQUETAS * 10) / 10;
     }
 
+// Ajusta tamaño y ancho de cada etiqueta según el zoom y el espacio disponible dentro de su colonia
     function ajustarEtiquetas(mapa, contenedorId) {
         const el = document.getElementById(contenedorId);
-        if (el) el.style.setProperty('--lbl-size', tamanoEtiquetaPorZoom(mapa.getZoom()) + 'px');
+        if (!el) return;
+        const zoom = mapa.getZoom();
+        const base = tamanoEtiquetaPorZoom(zoom);
+        const metrosPorPixel = 156543.03392 * Math.cos(mapa.getCenter().lat * Math.PI / 180) / Math.pow(2, zoom);
+        el.style.setProperty('--lbl-size', base + 'px');
+
+        el.querySelectorAll('.colonia-label-interes').forEach(lbl => {
+            const radioPx = parseFloat(lbl.dataset.radio || '0') / metrosPorPixel;
+            const maxW = Math.min(140, Math.max(30, 1.8 * radioPx));
+            const maxH = Math.max(8, 1.3 * radioPx);
+            lbl.classList.remove('oculta');
+            lbl.style.maxWidth = maxW + 'px';
+            let size = base;
+            lbl.style.fontSize = size + 'px';
+            while (lbl.offsetHeight > maxH && size > 6) {
+                size -= 0.5;
+                lbl.style.fontSize = size + 'px';
+            }
+            if (lbl.offsetHeight > maxH) lbl.classList.add('oculta');
+        });
     }
 
     function getCampoColonia(props) {
@@ -596,19 +620,65 @@
         else map.removeLayer(layer);
     }
 
-    // Dibuja etiquetas pequeñas y centradas DENTRO de cada polígono de interés
+// Dibuja cada etiqueta en el punto más interior de su colonia; el tamaño se ajusta en ajustarEtiquetas
+    // Punto dentro de la colonia con más margen hasta sus bordes, y ese margen (radio) en metros
+    function puntoInteriorColonia(feature) {
+        const bbox = turf.bbox(feature);
+        const kx = 111320 * Math.cos(((bbox[1] + bbox[3]) / 2) * Math.PI / 180);
+        const ky = 110540;
+        const geom = feature.geometry;
+        const anillos = geom.type === 'Polygon' ? geom.coordinates : geom.coordinates.flat();
+        const segmentos = [];
+        anillos.forEach(anillo => {
+            for (let i = 0; i < anillo.length - 1; i++) {
+                segmentos.push([
+                    (anillo[i][0] - bbox[0]) * kx, (anillo[i][1] - bbox[1]) * ky,
+                    (anillo[i + 1][0] - bbox[0]) * kx, (anillo[i + 1][1] - bbox[1]) * ky
+                ]);
+            }
+        });
+        const distanciaAlBorde = (px, py) => {
+            let min = Infinity;
+            segmentos.forEach(([ax, ay, bx, by]) => {
+                const dx = bx - ax;
+                const dy = by - ay;
+                const len2 = dx * dx + dy * dy;
+                let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+                t = Math.max(0, Math.min(1, t));
+                const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+                if (d < min) min = d;
+            });
+            return min;
+        };
+
+        const N = 30;
+        let mejor = null;
+        for (let i = 0; i <= N; i++) {
+            for (let j = 0; j <= N; j++) {
+                const lng = bbox[0] + (bbox[2] - bbox[0]) * (i / N);
+                const lat = bbox[1] + (bbox[3] - bbox[1]) * (j / N);
+                if (!turf.booleanPointInPolygon(turf.point([lng, lat]), feature)) continue;
+                const radio = distanciaAlBorde((lng - bbox[0]) * kx, (lat - bbox[1]) * ky);
+                if (!mejor || radio > mejor.radio) mejor = { lng: lng, lat: lat, radio: radio };
+            }
+        }
+        if (mejor) return mejor;
+        const pt = turf.pointOnFeature(feature).geometry.coordinates;
+        return { lng: pt[0], lat: pt[1], radio: 0 };
+    }
+
     function renderizarEtiquetasInteres(targetGroup, featuresColoniasInteres) {
         targetGroup.clearLayers();
         featuresColoniasInteres.forEach(colFeat => {
             const nom = getCampoColonia(colFeat.properties);
             if (!nom) return;
             try {
-                const pt = turf.pointOnFeature(colFeat).geometry.coordinates;
-                const marker = L.marker([pt[1], pt[0]], {
+                const c = puntoInteriorColonia(colFeat);
+                const marker = L.marker([c.lat, c.lng], {
                     interactive: false,
                     icon: L.divIcon({
                         className: 'custom-colonia-div',
-                        html: `<div class="colonia-label-interes">${nom}</div>`,
+                        html: `<div class="colonia-label-interes" data-radio="${c.radio.toFixed(1)}">${nom}</div>`,
                         iconSize: [0, 0],
                         iconAnchor: [0, 0]
                     })
