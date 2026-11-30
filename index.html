@@ -1,3 +1,7 @@
+Index
+ · HTML
+
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -156,7 +160,7 @@
             background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(6px);
             padding: 10px 13px; border-radius: 8px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-            border: 1px solid #e2e8f0; z-index: 999; max-width: 210px;
+            border: 1px solid #e2e8f0; z-index: 999; max-width: 210px; max-height: 55%; overflow-y: auto;
         }
         .map-legend-floating h4 {
             font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;
@@ -165,6 +169,10 @@
         .legend-row { display: flex; align-items: center; font-size: 0.76rem; font-weight: 600; color: #1e293b; margin-bottom: 3px; }
         .legend-color { width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; flex-shrink: 0; }
         .legend-sub { font-size: 0.68rem; color: #64748b; text-transform: uppercase; margin: 5px 0 2px; font-weight: 700; }
+        .legend-sw-distrito { border: 2px dashed #1e293b; background: transparent; }
+        .legend-sw-interes { background: #dbeafe; border: 1.5px solid #1e293b; }
+        .legend-sw-otra { background: #e2e8f0; border: 1px solid #94a3b8; }
+        .legend-row-small { font-size: 0.72rem; font-weight: 500; color: #334155; padding-left: 17px; }
 
         /* MODAL DE VISTA PREVIA DEL REPORTE */
         #preview-modal {
@@ -564,29 +572,35 @@
         return L.latLngBounds([bbox[1], bbox[0]], [bbox[3], bbox[2]]);
     }
 
-    function actualizarLeyendaFlotante(seleccion, coloniasActivas) {
-        const leyenda = document.getElementById('leyenda-mapa');
-        let html = `<h4>Simbología</h4>`;
+    // Simbología única: la usan el mapa flotante y la hoja impresa
+    function construirSimbologia(seleccion, coloniasActivas, conListado) {
+        const rutas = seleccion === 'todas' ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'] : [seleccion];
+        let html = '';
 
-        if (seleccion === 'todas') {
-            html += `
-                <div class="legend-row"><span class="legend-color" style="background:#ef4444;"></span> Ruta 1</div>
-                <div class="legend-row"><span class="legend-color" style="background:#3b82f6;"></span> Ruta 2</div>
-                <div class="legend-row"><span class="legend-color" style="background:#10b981;"></span> Ruta 3</div>
-                <div class="legend-row"><span class="legend-color" style="background:#f59e0b;"></span> Ruta 4</div>
-                <div class="legend-row"><span class="legend-color" style="border: 2px dashed #1e293b; background: transparent;"></span> Distrito 15</div>
-            `;
-        } else {
-            const numRuta = seleccion.split('_')[1];
-            html += `
-                <div class="legend-row"><span class="legend-color" style="background:${coloresRutas[seleccion]};"></span> Ruta ${numRuta}</div>
-                <div class="legend-sub">Colonias (${coloniasActivas.length})</div>
-            `;
+        rutas.forEach(key => {
+            html += `<div class="legend-row"><span class="legend-color" style="background:${coloresRutas[key]};"></span> Ruta ${key.split('_')[1]}</div>`;
+        });
+        html += `<div class="legend-row"><span class="legend-color legend-sw-distrito"></span> Límite Distrito 15</div>`;
+
+        html += `<div class="legend-sub">Colonias</div>`;
+        html += `<div class="legend-row"><span class="legend-color legend-sw-interes"></span> De interés (${coloniasActivas.length})</div>`;
+        if (conListado && seleccion !== 'todas') {
             coloniasActivas.forEach(col => {
-                html += `<div class="legend-row"><span class="legend-color" style="background:rgba(37,99,235,0.2); border:1px solid #1d4ed8;"></span> ${col.nombre}</div>`;
+                html += `<div class="legend-row legend-row-small">${col.nombre}</div>`;
             });
         }
-        leyenda.innerHTML = html;
+        html += `<div class="legend-row"><span class="legend-color legend-sw-otra"></span> Otras del distrito</div>`;
+
+        if (seleccion === 'todas') {
+            html += `<div class="legend-sub">Alcance</div>`;
+            html += `<div class="legend-row legend-row-small">${rutas.length} rutas · ${coloniasActivas.length} colonias</div>`;
+        }
+        return html;
+    }
+
+    function actualizarLeyendaFlotante(seleccion, coloniasActivas) {
+        const leyenda = document.getElementById('leyenda-mapa');
+        leyenda.innerHTML = `<h4>Simbología</h4>` + construirSimbologia(seleccion, coloniasActivas, true);
     }
 
     function actualizarVistaRuta() {
@@ -835,28 +849,7 @@
         topTitle.textContent = `Vista previa del reporte (${1 + Math.ceil(todasLasColonias.length / 2)} hojas listas)`;
         container.innerHTML = '';
 
-        let leyendaHTML = '';
-        if (seleccion === 'todas') {
-            leyendaHTML = `
-                <div class="legend-row"><span class="legend-color" style="background:#ef4444;"></span> Ruta 1</div>
-                <div class="legend-row"><span class="legend-color" style="background:#3b82f6;"></span> Ruta 2</div>
-                <div class="legend-row"><span class="legend-color" style="background:#10b981;"></span> Ruta 3</div>
-                <div class="legend-row"><span class="legend-color" style="background:#f59e0b;"></span> Ruta 4</div>
-                <div class="legend-row"><span class="legend-color" style="border: 2px dashed #1e293b; background: transparent;"></span> Distrito 15</div>
-                <div class="legend-sub">Alcance</div>
-                <div class="legend-row" style="font-weight:500; color:#475569;">4 rutas · ${todasLasColonias.length} colonias</div>
-            `;
-        } else {
-            const r = analisisRutas[0];
-            leyendaHTML = `
-                <div class="legend-row"><span class="legend-color" style="background:${r.color};"></span> ${r.nombre}</div>
-                <div class="legend-row"><span class="legend-color" style="border: 2px dashed #1e293b; background: transparent;"></span> Distrito 15</div>
-                <div class="legend-sub">Colonias (${r.colonias.length})</div>
-            `;
-            r.colonias.forEach(c => {
-                leyendaHTML += `<div class="legend-row" style="font-size:0.74rem;"><span class="legend-color" style="background:rgba(37,99,235,0.2); border:1px solid #1d4ed8;"></span> ${c.nombre}</div>`;
-            });
-        }
+        const leyendaHTML = construirSimbologia(seleccion, todasLasColonias, true);
 
         const hojaMapa = document.createElement('div');
         hojaMapa.className = 'print-page';
