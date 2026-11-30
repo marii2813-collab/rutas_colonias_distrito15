@@ -114,18 +114,26 @@
         .cruce-box ul { padding-left: 15px; margin-top: 3px; }
         .cruce-box li { margin-bottom: 2px; }
 
-        /* Etiquetas compactas SOLO de colonias de interés */
+        /* Etiquetas compactas y centradas DENTRO de cada polígono de interés */
+        .custom-colonia-div {
+            background: transparent !important;
+            border: none !important;
+        }
         .colonia-label-interes {
-            background: rgba(255, 255, 255, 0.9);
-            border: 1px solid #1e293b;
-            border-radius: 3px;
+            position: relative;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.78);
+            border: 0.5px solid rgba(30, 41, 59, 0.45);
+            border-radius: 2px;
             color: #0f172a;
-            font-size: 8.5px;
+            font-size: 6.5px;
             font-weight: 700;
-            line-height: 1.1;
-            padding: 1px 4px;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.18);
-            white-space: nowrap;
+            line-height: 1;
+            padding: 1px 2px;
+            max-width: 65px;
+            text-align: center;
+            white-space: normal;
+            word-wrap: break-word;
             pointer-events: none;
         }
         .leaflet-tooltip-top:before, .leaflet-tooltip-bottom:before { display: none; }
@@ -483,7 +491,6 @@
                 style: { color: '#1e293b', weight: 2.5, dashArray: '6, 6', fillOpacity: 0 }
             }).addTo(map);
 
-            // Capa de colonias sin etiquetas globales (las etiquetas se dibujan SOLO para las colonias de interés)
             capasLeaflet.colonias = L.geoJSON(resCol, {
                 style: { color: '#64748b', weight: 1.2, fillColor: '#94a3b8', fillOpacity: 0.1 },
                 onEachFeature: (feature, layer) => {
@@ -528,20 +535,21 @@
         else map.removeLayer(layer);
     }
 
-    // Dibuja etiquetas pequeñas ÚNICAMENTE en los centroides de las colonias de interés
+    // Dibuja etiquetas pequeñas y centradas DENTRO de cada polígono de interés
     function renderizarEtiquetasInteres(targetGroup, featuresColoniasInteres) {
         targetGroup.clearLayers();
         featuresColoniasInteres.forEach(colFeat => {
             const nom = getCampoColonia(colFeat.properties);
             if (!nom) return;
             try {
-                const center = turf.centerOfMass(colFeat).geometry.coordinates; // [lng, lat]
-                const marker = L.marker([center[1], center[0]], {
+                const pt = turf.pointOnFeature(colFeat).geometry.coordinates;
+                const marker = L.marker([pt[1], pt[0]], {
                     interactive: false,
                     icon: L.divIcon({
                         className: 'custom-colonia-div',
                         html: `<div class="colonia-label-interes">${nom}</div>`,
-                        iconSize: null
+                        iconSize: [0, 0],
+                        iconAnchor: [0, 0]
                     })
                 });
                 targetGroup.addLayer(marker);
@@ -549,11 +557,10 @@
         });
     }
 
-    // Calcula bounds ajustados exclusivamente a las colonias de interés
     function getBoundsColoniasInteres(featuresColoniasInteres) {
         if (!featuresColoniasInteres || featuresColoniasInteres.length === 0) return null;
         const fc = turf.featureCollection(featuresColoniasInteres);
-        const bbox = turf.bbox(fc); // [minX, minY, maxX, maxY]
+        const bbox = turf.bbox(fc);
         return L.latLngBounds([bbox[1], bbox[0]], [bbox[3], bbox[2]]);
     }
 
@@ -591,7 +598,6 @@
         const coloniasActivas = analisis.flatMap(r => r.colonias);
         const featuresInteres = coloniasActivas.map(c => c.feature).filter(Boolean);
 
-        // Estilo de capas de rutas
         if (seleccion === 'todas') {
             Object.keys(datos.rutas).forEach(key => {
                 if (!map.hasLayer(capasLeaflet[key])) capasLeaflet[key].addTo(map);
@@ -615,7 +621,6 @@
             });
         }
 
-        // Resaltar sutilmente solo las colonias de interés
         capasLeaflet.colonias.setStyle(feature => {
             const nom = getCampoColonia(feature.properties).toLowerCase();
             const cve = getCveColonia(feature.properties).toLowerCase();
@@ -632,10 +637,8 @@
             };
         });
 
-        // Etiquetas SOLO para colonias de interés
         renderizarEtiquetasInteres(etiquetasInteresLayerGroup, featuresInteres);
 
-        // Zoom ajustado a la zona de interés
         const boundsInteres = getBoundsColoniasInteres(featuresInteres);
         if (boundsInteres && boundsInteres.isValid()) {
             map.fitBounds(boundsInteres, { padding: [30, 30] });
@@ -832,7 +835,6 @@
         topTitle.textContent = `Vista previa del reporte (${1 + Math.ceil(todasLasColonias.length / 2)} hojas listas)`;
         container.innerHTML = '';
 
-        // HOJA 1: MAPA + LEYENDA COMPACTA
         let leyendaHTML = '';
         if (seleccion === 'todas') {
             leyendaHTML = `
@@ -873,7 +875,6 @@
         `;
         container.appendChild(hojaMapa);
 
-        // HOJAS SIGUIENTES: 2 COLONIAS POR HOJA
         for (let i = 0; i < todasLasColonias.length; i += 2) {
             const grupo = todasLasColonias.slice(i, i + 2);
             const hojaCol = document.createElement('div');
@@ -969,7 +970,6 @@
             }).addTo(printMapInstance);
         });
 
-        // Etiquetas SOLO para colonias de interés en el mapa del reporte
         const printLabelsGroup = L.layerGroup().addTo(printMapInstance);
         renderizarEtiquetasInteres(printLabelsGroup, featuresInteres);
 
