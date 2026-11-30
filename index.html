@@ -23,7 +23,7 @@
         
         /* Panel Lateral */
         #sidebar {
-            width: 450px;
+            width: 440px;
             background: #ffffff;
             box-shadow: 4px 0 15px rgba(15, 23, 42, 0.08);
             display: flex;
@@ -114,17 +114,19 @@
         .cruce-box ul { padding-left: 15px; margin-top: 3px; }
         .cruce-box li { margin-bottom: 2px; }
 
-        /* Etiquetas de colonias en el mapa */
-        .colonia-label {
-            background: rgba(255, 255, 255, 0.92);
-            border: 1px solid #475569;
-            border-radius: 4px;
+        /* Etiquetas compactas SOLO de colonias de interés */
+        .colonia-label-interes {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #1e293b;
+            border-radius: 3px;
             color: #0f172a;
-            font-size: 10px;
+            font-size: 8.5px;
             font-weight: 700;
-            padding: 1px 5px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.14);
+            line-height: 1.1;
+            padding: 1px 4px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.18);
             white-space: nowrap;
+            pointer-events: none;
         }
         .leaflet-tooltip-top:before, .leaflet-tooltip-bottom:before { display: none; }
 
@@ -144,19 +146,19 @@
         .map-legend-floating {
             position: absolute; bottom: 22px; right: 20px;
             background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(6px);
-            padding: 11px 14px; border-radius: 10px;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-            border: 1px solid #e2e8f0; z-index: 999; max-width: 220px;
+            padding: 10px 13px; border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            border: 1px solid #e2e8f0; z-index: 999; max-width: 210px;
         }
         .map-legend-floating h4 {
-            font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em;
-            color: #475569; margin-bottom: 7px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;
+            font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;
+            color: #475569; margin-bottom: 6px; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px;
         }
-        .legend-row { display: flex; align-items: center; font-size: 0.78rem; font-weight: 600; color: #1e293b; margin-bottom: 4px; }
-        .legend-color { width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; flex-shrink: 0; }
-        .legend-sub { font-size: 0.7rem; color: #64748b; text-transform: uppercase; margin: 6px 0 3px; font-weight: 700; }
+        .legend-row { display: flex; align-items: center; font-size: 0.76rem; font-weight: 600; color: #1e293b; margin-bottom: 3px; }
+        .legend-color { width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; flex-shrink: 0; }
+        .legend-sub { font-size: 0.68rem; color: #64748b; text-transform: uppercase; margin: 5px 0 2px; font-weight: 700; }
 
-        /* MODAL DE VISTA PREVIA DEL REPORTE (ESTILO IMAGEN DE REFERENCIA) */
+        /* MODAL DE VISTA PREVIA DEL REPORTE */
         #preview-modal {
             display: none;
             position: fixed;
@@ -200,19 +202,14 @@
             border-radius: 6px; font-weight: 600; font-size: 0.84rem; cursor: pointer;
         }
 
-        .preview-scroll {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px;
-        }
+        .preview-scroll { flex: 1; overflow-y: auto; padding: 20px; }
 
-        /* HOJAS DEL REPORTE */
         .print-page {
             background: #ffffff;
             width: 100%;
             max-width: 960px;
             margin: 0 auto 22px;
-            padding: 22px 26px;
+            padding: 20px 24px;
             border-radius: 6px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.08);
             border: 1px solid #e2e8f0;
@@ -225,19 +222,18 @@
             padding-bottom: 8px;
             margin-bottom: 14px;
         }
-        .page-header-bar h2 { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
+        .page-header-bar h2 { font-size: 1.12rem; font-weight: 700; color: #0f172a; }
         .page-meta { font-size: 0.78rem; color: #64748b; }
 
-        /* Hoja 1: Mapa + Leyenda al lado */
         .map-sheet-grid {
             display: grid;
-            grid-template-columns: 1fr 230px;
-            gap: 16px;
+            grid-template-columns: 1fr 220px;
+            gap: 14px;
             align-items: stretch;
         }
         #print-map-canvas {
             width: 100%;
-            height: 500px;
+            height: 490px;
             border-radius: 6px;
             border: 1px solid #cbd5e1;
         }
@@ -245,17 +241,14 @@
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 8px;
-            padding: 14px;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
+            padding: 12px;
         }
         .sheet-legend-box h3 {
-            font-size: 0.82rem; text-transform: uppercase; color: #334155;
-            margin-bottom: 10px; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px;
+            font-size: 0.78rem; text-transform: uppercase; color: #334155;
+            margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;
         }
 
-        /* Hojas de Reporte: 2 colonias por hoja */
+        /* 2 colonias por hoja */
         .colonias-two-grid {
             display: grid;
             grid-template-columns: 1fr;
@@ -294,12 +287,9 @@
         .cruces-sheet-box ul { padding-left: 16px; }
         .cruces-sheet-box li { margin-bottom: 2px; line-height: 1.38; }
 
-        /* IMPRESIÓN REAL (PDF) */
         @media print {
             body > *:not(#preview-modal) { display: none !important; }
-            #preview-modal {
-                position: static; display: block !important; background: none; padding: 0;
-            }
+            #preview-modal { position: static; display: block !important; background: none; padding: 0; }
             .preview-window { height: auto; max-width: 100%; box-shadow: none; background: white; }
             .preview-topbar { display: none !important; }
             .preview-scroll { overflow: visible; padding: 0; }
@@ -308,7 +298,7 @@
                 margin: 0; padding: 10px 14px; page-break-after: always;
             }
             .print-page:last-child { page-break-after: auto; }
-            .sheet-legend-box, .cruces-sheet-box, .ruta-tag, .colonia-label {
+            .sheet-legend-box, .cruces-sheet-box, .ruta-tag, .colonia-label-interes {
                 -webkit-print-color-adjust: exact; print-color-adjust: exact;
             }
         }
@@ -360,7 +350,7 @@
             <input type="checkbox" checked onchange="toggleCapa('distrito', this.checked)">
         </label>
         <label class="layer-toggle">
-            <span class="layer-info"><span class="swatch" style="background: rgba(148, 163, 184, 0.35); border: 1px solid #64748b;"></span> Colonias y Nombres</span>
+            <span class="layer-info"><span class="swatch" style="background: rgba(148, 163, 184, 0.35); border: 1px solid #64748b;"></span> Colonias</span>
             <input type="checkbox" checked onchange="toggleCapa('colonias', this.checked)">
         </label>
         <label class="layer-toggle">
@@ -391,7 +381,7 @@
     <div class="map-legend-floating" id="leyenda-mapa"></div>
 </div>
 
-<!-- MODAL DE VISTA PREVIA (MAPA EN HOJA 1 + 2 COLONIAS POR HOJA) -->
+<!-- MODAL DE VISTA PREVIA -->
 <div id="preview-modal">
     <div class="preview-window">
         <div class="preview-topbar">
@@ -434,14 +424,15 @@
         ruta_4: null
     };
 
+    let etiquetasInteresLayerGroup = L.layerGroup().addTo(map);
+    let printMapInstance = null;
+
     const coloresRutas = {
         ruta_1: '#ef4444',
         ruta_2: '#3b82f6',
         ruta_3: '#10b981',
         ruta_4: '#f59e0b'
     };
-
-    let printMapInstance = null;
 
     function getCampoColonia(props) {
         if (!props) return "";
@@ -463,13 +454,12 @@
     }
 
     function getNombreVialidad(props) {
-        if (!props) return { nombre: "", tipo: "", completa: "", sentido: "" };
+        if (!props) return { nombre: "", tipo: "", completa: "" };
         const nom = (props.NOMVIAL || props.nomvial || "").toString().trim();
         const tipo = (props.TIPOVIAL || props.tipovial || "").toString().trim();
-        const sentido = (props.SENTIDO || props.sentido || "").toString().trim();
-        if (!nom) return { nombre: "", tipo, completa: "", sentido };
+        if (!nom) return { nombre: "", tipo, completa: "" };
         const completa = tipo ? `${tipo} ${nom}` : nom;
-        return { nombre: nom, tipo, completa, sentido };
+        return { nombre: nom, tipo, completa };
     }
 
     async function cargarCapas() {
@@ -490,24 +480,20 @@
             datos.rutas = { ruta_1: r1, ruta_2: r2, ruta_3: r3, ruta_4: r4 };
 
             capasLeaflet.distrito = L.geoJSON(resDist, {
-                style: { color: '#1e293b', weight: 3, dashArray: '6, 6', fillOpacity: 0 }
+                style: { color: '#1e293b', weight: 2.5, dashArray: '6, 6', fillOpacity: 0 }
             }).addTo(map);
 
+            // Capa de colonias sin etiquetas globales (las etiquetas se dibujan SOLO para las colonias de interés)
             capasLeaflet.colonias = L.geoJSON(resCol, {
-                style: { color: '#475569', weight: 1.4, fillColor: '#94a3b8', fillOpacity: 0.12 },
+                style: { color: '#64748b', weight: 1.2, fillColor: '#94a3b8', fillOpacity: 0.1 },
                 onEachFeature: (feature, layer) => {
                     const nomCol = getCampoColonia(feature.properties) || "Sin nombre";
                     layer.bindPopup(`<b>Colonia:</b> ${nomCol}`);
-                    layer.bindTooltip(nomCol, {
-                        permanent: true,
-                        direction: 'center',
-                        className: 'colonia-label'
-                    });
                 }
             }).addTo(map);
 
             capasLeaflet.vialidades = L.geoJSON(resVial, {
-                style: { color: '#475569', weight: 1.2, opacity: 0.75 },
+                style: { color: '#475569', weight: 1.1, opacity: 0.7 },
                 onEachFeature: (feature, layer) => {
                     const vial = getNombreVialidad(feature.properties);
                     layer.bindPopup(`<b>Vialidad:</b> ${vial.completa || "Sin nombre"}`);
@@ -524,11 +510,7 @@
                 }).addTo(map);
             });
 
-            map.fitBounds(capasLeaflet.distrito.getBounds());
-            actualizarEtiquetasSegunZoom();
-            map.on('zoomend', actualizarEtiquetasSegunZoom);
-            actualizarLeyendaFlotante('todas', []);
-            generarReporteLateral();
+            actualizarVistaRuta();
 
         } catch (error) {
             console.error("Error cargando GeoJSON:", error);
@@ -539,20 +521,40 @@
         }
     }
 
-    function actualizarEtiquetasSegunZoom() {
-        const zoom = map.getZoom();
-        const mostrar = zoom >= 13;
-        document.querySelectorAll('#map .colonia-label').forEach(el => {
-            el.style.display = mostrar ? 'block' : 'none';
-        });
-    }
-
     function toggleCapa(nombreCapa, visible) {
         const layer = capasLeaflet[nombreCapa];
         if (!layer) return;
         if (visible) layer.addTo(map);
         else map.removeLayer(layer);
-        if (nombreCapa === 'colonias') setTimeout(actualizarEtiquetasSegunZoom, 50);
+    }
+
+    // Dibuja etiquetas pequeñas ÚNICAMENTE en los centroides de las colonias de interés
+    function renderizarEtiquetasInteres(targetGroup, featuresColoniasInteres) {
+        targetGroup.clearLayers();
+        featuresColoniasInteres.forEach(colFeat => {
+            const nom = getCampoColonia(colFeat.properties);
+            if (!nom) return;
+            try {
+                const center = turf.centerOfMass(colFeat).geometry.coordinates; // [lng, lat]
+                const marker = L.marker([center[1], center[0]], {
+                    interactive: false,
+                    icon: L.divIcon({
+                        className: 'custom-colonia-div',
+                        html: `<div class="colonia-label-interes">${nom}</div>`,
+                        iconSize: null
+                    })
+                });
+                targetGroup.addLayer(marker);
+            } catch (e) {}
+        });
+    }
+
+    // Calcula bounds ajustados exclusivamente a las colonias de interés
+    function getBoundsColoniasInteres(featuresColoniasInteres) {
+        if (!featuresColoniasInteres || featuresColoniasInteres.length === 0) return null;
+        const fc = turf.featureCollection(featuresColoniasInteres);
+        const bbox = turf.bbox(fc); // [minX, minY, maxX, maxY]
+        return L.latLngBounds([bbox[1], bbox[0]], [bbox[3], bbox[2]]);
     }
 
     function actualizarLeyendaFlotante(seleccion, coloniasActivas) {
@@ -582,7 +584,14 @@
 
     function actualizarVistaRuta() {
         const seleccion = document.getElementById('select-ruta').value;
+        if (!datos.colonias || !Object.keys(datos.rutas).length) return;
 
+        const rutasKeys = seleccion === 'todas' ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'] : [seleccion];
+        const analisis = rutasKeys.map(k => analizarRuta(k));
+        const coloniasActivas = analisis.flatMap(r => r.colonias);
+        const featuresInteres = coloniasActivas.map(c => c.feature).filter(Boolean);
+
+        // Estilo de capas de rutas
         if (seleccion === 'todas') {
             Object.keys(datos.rutas).forEach(key => {
                 if (!map.hasLayer(capasLeaflet[key])) capasLeaflet[key].addTo(map);
@@ -590,8 +599,6 @@
                     color: coloresRutas[key], weight: 3.5, fillColor: coloresRutas[key], fillOpacity: 0.32, opacity: 1
                 });
             });
-            if (capasLeaflet.distrito) map.fitBounds(capasLeaflet.distrito.getBounds(), { padding: [20, 20] });
-            actualizarLeyendaFlotante('todas', []);
         } else {
             Object.keys(datos.rutas).forEach(key => {
                 if (!map.hasLayer(capasLeaflet[key])) capasLeaflet[key].addTo(map);
@@ -602,20 +609,44 @@
                     capasLeaflet[key].bringToFront();
                 } else {
                     capasLeaflet[key].setStyle({
-                        color: '#94a3b8', weight: 1.5, fillColor: '#cbd5e1', fillOpacity: 0.08, opacity: 0.35
+                        color: '#94a3b8', weight: 1.2, fillColor: '#cbd5e1', fillOpacity: 0.06, opacity: 0.25
                     });
                 }
             });
-            if (capasLeaflet[seleccion]) map.fitBounds(capasLeaflet[seleccion].getBounds(), { padding: [35, 35] });
-            const infoRuta = analizarRuta(seleccion);
-            actualizarLeyendaFlotante(seleccion, infoRuta.colonias);
         }
 
-        setTimeout(actualizarEtiquetasSegunZoom, 150);
+        // Resaltar sutilmente solo las colonias de interés
+        capasLeaflet.colonias.setStyle(feature => {
+            const nom = getCampoColonia(feature.properties).toLowerCase();
+            const cve = getCveColonia(feature.properties).toLowerCase();
+            const esInteres = coloniasActivas.some(ca =>
+                (ca.cve && cve && ca.cve.toLowerCase() === cve) ||
+                (ca.nombre && nom && ca.nombre.toLowerCase() === nom)
+            );
+            return {
+                color: esInteres ? '#1e293b' : '#94a3b8',
+                weight: esInteres ? 1.8 : 0.8,
+                fillColor: esInteres ? '#dbeafe' : '#94a3b8',
+                fillOpacity: esInteres ? 0.18 : 0.05,
+                opacity: esInteres ? 0.95 : 0.35
+            };
+        });
+
+        // Etiquetas SOLO para colonias de interés
+        renderizarEtiquetasInteres(etiquetasInteresLayerGroup, featuresInteres);
+
+        // Zoom ajustado a la zona de interés
+        const boundsInteres = getBoundsColoniasInteres(featuresInteres);
+        if (boundsInteres && boundsInteres.isValid()) {
+            map.fitBounds(boundsInteres, { padding: [30, 30] });
+        } else if (capasLeaflet.distrito) {
+            map.fitBounds(capasLeaflet.distrito.getBounds(), { padding: [20, 20] });
+        }
+
+        actualizarLeyendaFlotante(seleccion, coloniasActivas);
         generarReporteLateral();
     }
 
-    // Extrae solo AVENIDAS / EJES PERIMETRALES y REFERENCIAS DE CRUCE / COLINDANCIAS
     function analizarRuta(rutaKey) {
         const rutaGeo = datos.rutas[rutaKey];
         const resultado = {
@@ -653,7 +684,6 @@
             const cveColonia = getCveColonia(colFeature.properties);
             const colBuffer = turf.buffer(colFeature, 0.03, { units: 'kilometers' });
 
-            // Anillo perimetral de la colonia para identificar avenidas que bordean/delimitan
             let borderGeo = null;
             try {
                 const polyLine = turf.polygonToLine(colFeature);
@@ -669,6 +699,7 @@
 
             if (!colObj) {
                 colObj = {
+                    feature: colFeature,
                     cve: cveColonia,
                     nombre: nombreColonia,
                     avenidasPerimetro: new Set(),
@@ -720,6 +751,8 @@
             });
 
             return {
+                feature: c.feature,
+                cve: c.cve,
                 rutaNombre: resultado.nombre,
                 rutaColor: resultado.color,
                 nombre: c.nombre,
@@ -731,7 +764,6 @@
         return resultado;
     }
 
-    // Panel lateral (resumen rápido)
     function generarReporteLateral() {
         const seleccion = document.getElementById('select-ruta').value;
         const contenedor = document.getElementById('contenedor-reporte');
@@ -747,7 +779,7 @@
         contenedor.innerHTML += `
             <div class="exec-summary">
                 <h2>${seleccion === 'todas' ? 'Reporte General' : analisis[0].nombre}</h2>
-                <p><b>${totalColonias} colonias</b> analizadas con sus <b>avenidas perimetrales</b> y <b>referencias de cruce/colindancias</b>. Haz clic en <b>Mapa + Reporte</b> para ver el formato de impresión (2 colonias por hoja).</p>
+                <p><b>${totalColonias} colonias</b> de interés con sus <b>avenidas perimetrales</b> y <b>referencias de cruce/colindancias</b>.</p>
             </div>
         `;
 
@@ -775,7 +807,6 @@
         });
     }
 
-    // Abrir Modal con Hoja 1 (Mapa + Leyenda) y Hojas siguientes (2 colonias por hoja)
     function abrirVistaPreviaReporte() {
         const seleccion = document.getElementById('select-ruta').value;
         const modal = document.getElementById('preview-modal');
@@ -788,6 +819,7 @@
 
         const analisisRutas = rutasAProcesar.map(rKey => analizarRuta(rKey));
         const todasLasColonias = analisisRutas.flatMap(r => r.colonias);
+        const featuresInteres = todasLasColonias.map(c => c.feature).filter(Boolean);
 
         const tituloReporte = seleccion === 'todas'
             ? 'Vista general — Distrito 15 (4 Rutas)'
@@ -800,7 +832,7 @@
         topTitle.textContent = `Vista previa del reporte (${1 + Math.ceil(todasLasColonias.length / 2)} hojas listas)`;
         container.innerHTML = '';
 
-        // --- HOJA 1: MAPA + LEYENDA ---
+        // HOJA 1: MAPA + LEYENDA COMPACTA
         let leyendaHTML = '';
         if (seleccion === 'todas') {
             leyendaHTML = `
@@ -809,7 +841,7 @@
                 <div class="legend-row"><span class="legend-color" style="background:#10b981;"></span> Ruta 3</div>
                 <div class="legend-row"><span class="legend-color" style="background:#f59e0b;"></span> Ruta 4</div>
                 <div class="legend-row"><span class="legend-color" style="border: 2px dashed #1e293b; background: transparent;"></span> Distrito 15</div>
-                <div class="legend-sub">Total</div>
+                <div class="legend-sub">Alcance</div>
                 <div class="legend-row" style="font-weight:500; color:#475569;">4 rutas · ${todasLasColonias.length} colonias</div>
             `;
         } else {
@@ -820,7 +852,7 @@
                 <div class="legend-sub">Colonias (${r.colonias.length})</div>
             `;
             r.colonias.forEach(c => {
-                leyendaHTML += `<div class="legend-row" style="font-size:0.76rem;"><span class="legend-color" style="background:rgba(37,99,235,0.2); border:1px solid #1d4ed8;"></span> ${c.nombre}</div>`;
+                leyendaHTML += `<div class="legend-row" style="font-size:0.74rem;"><span class="legend-color" style="background:rgba(37,99,235,0.2); border:1px solid #1d4ed8;"></span> ${c.nombre}</div>`;
             });
         }
 
@@ -841,7 +873,7 @@
         `;
         container.appendChild(hojaMapa);
 
-        // --- HOJAS SIGUIENTES: 2 COLONIAS POR HOJA ---
+        // HOJAS SIGUIENTES: 2 COLONIAS POR HOJA
         for (let i = 0; i < todasLasColonias.length; i += 2) {
             const grupo = todasLasColonias.slice(i, i + 2);
             const hojaCol = document.createElement('div');
@@ -862,9 +894,7 @@
 
                 let crucesHTML = '<div class="cruces-sheet-box"><strong>Referencias de cruce y colindancias:</strong><ul>';
                 if (col.referenciasCruce.length > 0) {
-                    col.referenciasCruce.forEach(ref => {
-                        crucesHTML += `<li>${ref}</li>`;
-                    });
+                    col.referenciasCruce.forEach(ref => crucesHTML += `<li>${ref}</li>`);
                 } else {
                     crucesHTML += `<li>Sin conexiones perimetrales detectadas con colonias adyacentes.</li>`;
                 }
@@ -888,10 +918,10 @@
         }
 
         modal.classList.add('open');
-        renderizarMapaEnVistaPrevia(seleccion);
+        renderizarMapaEnVistaPrevia(seleccion, todasLasColonias, featuresInteres);
     }
 
-    function renderizarMapaEnVistaPrevia(seleccion) {
+    function renderizarMapaEnVistaPrevia(seleccion, coloniasActivas, featuresInteres) {
         if (printMapInstance) {
             printMapInstance.remove();
             printMapInstance = null;
@@ -902,48 +932,52 @@
 
         if (datos.distrito) {
             L.geoJSON(datos.distrito, {
-                style: { color: '#1e293b', weight: 2.5, dashArray: '6, 6', fillOpacity: 0 }
+                style: { color: '#1e293b', weight: 2.2, dashArray: '6, 6', fillOpacity: 0 }
             }).addTo(printMapInstance);
         }
 
         if (datos.colonias) {
             L.geoJSON(datos.colonias, {
-                style: { color: '#64748b', weight: 1, fillColor: '#94a3b8', fillOpacity: 0.1 },
-                onEachFeature: (feature, layer) => {
-                    const nom = getCampoColonia(feature.properties);
-                    if (nom) {
-                        layer.bindTooltip(nom, {
-                            permanent: true,
-                            direction: 'center',
-                            className: 'colonia-label'
-                        });
-                    }
+                style: feature => {
+                    const nom = getCampoColonia(feature.properties).toLowerCase();
+                    const cve = getCveColonia(feature.properties).toLowerCase();
+                    const esInteres = coloniasActivas.some(ca =>
+                        (ca.cve && cve && ca.cve.toLowerCase() === cve) ||
+                        (ca.nombre && nom && ca.nombre.toLowerCase() === nom)
+                    );
+                    return {
+                        color: esInteres ? '#1e293b' : '#94a3b8',
+                        weight: esInteres ? 1.6 : 0.7,
+                        fillColor: esInteres ? '#dbeafe' : '#94a3b8',
+                        fillOpacity: esInteres ? 0.16 : 0.04,
+                        opacity: esInteres ? 0.9 : 0.3
+                    };
                 }
             }).addTo(printMapInstance);
         }
 
-        let targetBounds = null;
         Object.keys(datos.rutas).forEach(key => {
             const esActiva = seleccion === 'todas' || seleccion === key;
-            const layerR = L.geoJSON(datos.rutas[key], {
+            L.geoJSON(datos.rutas[key], {
                 style: {
                     color: esActiva ? coloresRutas[key] : '#94a3b8',
-                    weight: esActiva ? 3.5 : 1.2,
+                    weight: esActiva ? 3.5 : 1,
                     fillColor: esActiva ? coloresRutas[key] : '#cbd5e1',
-                    fillOpacity: esActiva ? 0.35 : 0.08,
-                    opacity: esActiva ? 1 : 0.35
+                    fillOpacity: esActiva ? 0.32 : 0.05,
+                    opacity: esActiva ? 1 : 0.25
                 }
             }).addTo(printMapInstance);
-
-            if (seleccion !== 'todas' && seleccion === key) {
-                targetBounds = layerR.getBounds();
-            }
         });
 
+        // Etiquetas SOLO para colonias de interés en el mapa del reporte
+        const printLabelsGroup = L.layerGroup().addTo(printMapInstance);
+        renderizarEtiquetasInteres(printLabelsGroup, featuresInteres);
+
+        const boundsInteres = getBoundsColoniasInteres(featuresInteres);
         setTimeout(() => {
             printMapInstance.invalidateSize();
-            if (targetBounds && targetBounds.isValid()) {
-                printMapInstance.fitBounds(targetBounds, { padding: [25, 25] });
+            if (boundsInteres && boundsInteres.isValid()) {
+                printMapInstance.fitBounds(boundsInteres, { padding: [25, 25] });
             } else if (capasLeaflet.distrito) {
                 printMapInstance.fitBounds(capasLeaflet.distrito.getBounds(), { padding: [15, 15] });
             }
