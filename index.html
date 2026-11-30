@@ -167,6 +167,39 @@
         .legend-sw-otra { background: #e2e8f0; border: 1px solid #94a3b8; }
         .legend-row-small { font-size: 0.72rem; font-weight: 500; color: #334155; padding-left: 17px; }
 
+        /* Compartir ubicación */
+        [hidden] { display: none !important; }
+        .btn-ubicacion {
+            position: absolute; bottom: 22px; left: 20px; z-index: 999;
+            background: #1e293b; color: #ffffff; border: none; border-radius: 8px;
+            padding: 10px 14px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        .btn-ubicacion:hover { background: #0f172a; }
+        .ubicacion-estado {
+            position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+            z-index: 1000; width: min(440px, calc(100% - 40px));
+            background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); padding: 10px 12px;
+        }
+        .ue-colonia {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            font-size: 0.86rem; font-weight: 700; color: #0f172a;
+        }
+        .ue-centrar {
+            background: #e2e8f0; color: #1e293b; border: none; border-radius: 6px;
+            padding: 5px 10px; font-size: 0.74rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+        }
+        .ue-aviso {
+            margin-top: 8px; font-size: 0.82rem; font-weight: 600;
+            padding: 8px 10px; border-radius: 6px; border: 1px solid transparent;
+        }
+        .ue-aviso:empty { display: none; }
+        .ue-aviso.info { background: #f1f5f9; color: #334155; }
+        .ue-aviso.ok { background: #dcfce7; color: #166534; }
+        .ue-aviso.fuera { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
+
         /* MODAL DE VISTA PREVIA DEL REPORTE */
         #preview-modal {
             display: none;
@@ -388,6 +421,14 @@
 <div id="map-wrapper">
     <div id="map"></div>
     <div class="map-legend-floating" id="leyenda-mapa"></div>
+    <button id="btn-ubicacion" class="btn-ubicacion" onclick="toggleUbicacion()">📍 Compartir mi ubicación</button>
+    <div id="ubicacion-estado" class="ubicacion-estado" hidden>
+        <div class="ue-colonia">
+            <span id="ue-colonia-txt">Obteniendo tu ubicación…</span>
+            <button class="ue-centrar" onclick="centrarEnMi()">Centrar en mí</button>
+        </div>
+        <div id="ue-aviso" class="ue-aviso info"></div>
+    </div>
 </div>
 
 <!-- MODAL DE VISTA PREVIA -->
@@ -445,11 +486,16 @@
     };
 
     // Tamaño de las etiquetas según el zoom de cada mapa (vista principal e impresa son independientes)
+    // Factor de escala de las etiquetas: baja este número para hacerlas más pequeñas (0.7 = 30 % menos)
+    const FACTOR_ETIQUETAS = 0.7;
+
     function tamanoEtiquetaPorZoom(zoom) {
-        if (zoom >= 15) return 12;
-        if (zoom >= 14) return 10.5;
-        if (zoom >= 13) return 9;
-        return 8;
+        let base;
+        if (zoom >= 15) base = 12;
+        else if (zoom >= 14) base = 10.5;
+        else if (zoom >= 13) base = 9;
+        else base = 8;
+        return Math.round(base * FACTOR_ETIQUETAS * 10) / 10;
     }
 
     function ajustarEtiquetas(mapa, contenedorId) {
@@ -618,6 +664,7 @@
         const analisis = rutasKeys.map(k => analizarRuta(k));
         const coloniasActivas = analisis.flatMap(r => r.colonias);
         const featuresInteres = coloniasActivas.map(c => c.feature).filter(Boolean);
+        coloniasActivasGlobal = coloniasActivas;
 
         if (seleccion === 'todas') {
             Object.keys(datos.rutas).forEach(key => {
@@ -1029,6 +1076,187 @@
         document.getElementById(tabId).classList.add('active');
         if (e && e.target) e.target.classList.add('active');
     }
+
+    // ===== Compartir ubicación y aviso al cambiar de colonia =====
+    let coloniasActivasGlobal = [];
+    let ubicacionWatchId = null;
+    let ubicacionMarker = null;
+    let ubicacionPrecision = null;
+    let ubicacionSeguir = true;
+    let ubicacionConfirmada = undefined; // undefined: sin lectura aún; null: fuera del distrito
+    let ubicacionCandidata = undefined;
+    let ubicacionLecturas = 0;
+    let ubicacionAudio = null;
+
+    map.on('dragstart', () => { ubicacionSeguir = false; });
+
+    function pintarColonia(texto) {
+        document.getElementById('ue-colonia-txt').textContent = texto;
+    }
+
+    function mostrarAviso(texto, tipo) {
+        const aviso = document.getElementById('ue-aviso');
+        aviso.textContent = texto;
+        aviso.className = 'ue-aviso ' + (tipo || 'info');
+    }
+
+    function sonidoAviso() {
+        if (!ubicacionAudio) return;
+        try {
+            const osc = ubicacionAudio.createOscillator();
+            const vol = ubicacionAudio.createGain();
+            osc.frequency.value = 880;
+            vol.gain.value = 0.15;
+            osc.connect(vol);
+            vol.connect(ubicacionAudio.destination);
+            osc.start();
+            osc.stop(ubicacionAudio.currentTime + 0.4);
+        } catch (e) {}
+    }
+
+    function esDeInteres(props) {
+        const cve = getCveColonia(props).toLowerCase();
+        const nom = getCampoColonia(props).toLowerCase();
+        return coloniasActivasGlobal.some(c =>
+            (c.cve && cve && c.cve.toLowerCase() === cve) ||
+            (nom && c.nombre.toLowerCase() === nom)
+        );
+    }
+
+    function coloniaEnPunto(lat, lng) {
+        if (!datos.colonias) return null;
+        const pt = turf.point([lng, lat]);
+        for (const f of datos.colonias.features) {
+            try {
+                if (turf.booleanPointInPolygon(pt, f)) {
+                    return { nombre: getCampoColonia(f.properties) || 'Sin nombre', interes: esDeInteres(f.properties) };
+                }
+            } catch (e) {}
+        }
+        return null;
+    }
+
+    function anunciarCambio(hallada, primera) {
+        if (!hallada) {
+            pintarColonia('Fuera de las colonias del distrito');
+            mostrarAviso(primera
+                ? 'No estás dentro de ninguna colonia del Distrito 15.'
+                : 'Saliste de las colonias del Distrito 15.', 'fuera');
+        } else {
+            pintarColonia('Estás en: ' + hallada.nombre);
+            const verbo = primera ? 'Estás en ' : 'Entraste a ';
+            if (hallada.interes) {
+                mostrarAviso(verbo + hallada.nombre + ' (colonia de tu ruta).', 'ok');
+            } else {
+                mostrarAviso('¡Atención! ' + verbo + hallada.nombre + ', que NO está en la ruta seleccionada.', 'fuera');
+            }
+        }
+        if (!primera) {
+            sonidoAviso();
+            if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+        }
+    }
+
+    function procesarUbicacion(pos) {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const precision = pos.coords.accuracy;
+        const latlng = L.latLng(lat, lng);
+
+        if (!ubicacionMarker) {
+            ubicacionMarker = L.circleMarker(latlng, {
+                radius: 7, color: '#ffffff', weight: 2, fillColor: '#2563eb', fillOpacity: 1, interactive: false
+            }).addTo(map);
+            ubicacionPrecision = L.circle(latlng, {
+                radius: precision, color: '#2563eb', weight: 1, fillColor: '#2563eb', fillOpacity: 0.1, interactive: false
+            }).addTo(map);
+            map.setView(latlng, Math.max(map.getZoom(), 15));
+        } else {
+            ubicacionMarker.setLatLng(latlng);
+            ubicacionPrecision.setLatLng(latlng).setRadius(precision);
+            if (ubicacionSeguir) map.panTo(latlng);
+        }
+
+        // Con señal débil no se decide nada, para evitar avisos falsos
+        if (precision > 60) {
+            ubicacionCandidata = undefined;
+            ubicacionLecturas = 0;
+            if (ubicacionConfirmada === undefined) {
+                pintarColonia('Esperando mejor señal (±' + Math.round(precision) + ' m)');
+            }
+            return;
+        }
+
+        const hallada = coloniaEnPunto(lat, lng);
+        const clave = hallada ? hallada.nombre : null;
+
+        // La colonia solo cambia tras dos lecturas seguidas iguales (evita avisos por ruido en la frontera)
+        if (clave === ubicacionCandidata) {
+            ubicacionLecturas++;
+        } else {
+            ubicacionCandidata = clave;
+            ubicacionLecturas = 1;
+        }
+        if (ubicacionLecturas < 2 || clave === ubicacionConfirmada) return;
+
+        const primera = ubicacionConfirmada === undefined;
+        ubicacionConfirmada = clave;
+        anunciarCambio(hallada, primera);
+    }
+
+    function errorUbicacion(err) {
+        const motivos = {
+            1: 'Permiso denegado. Actívalo en la configuración del navegador para usar esta función.',
+            2: 'No se pudo determinar tu ubicación. Revisa que el GPS esté encendido.',
+            3: 'Tiempo de espera agotado. Intenta de nuevo.'
+        };
+        pintarColonia('Sin ubicación');
+        mostrarAviso(motivos[err.code] || 'Error al obtener la ubicación.', 'fuera');
+    }
+
+    function toggleUbicacion() {
+        if (ubicacionWatchId !== null) {
+            detenerUbicacion();
+            return;
+        }
+        document.getElementById('ubicacion-estado').hidden = false;
+        if (!navigator.geolocation) {
+            pintarColonia('Sin ubicación');
+            mostrarAviso('Este navegador no permite compartir ubicación.', 'fuera');
+            return;
+        }
+        try {
+            if (!ubicacionAudio) ubicacionAudio = new (window.AudioContext || window.webkitAudioContext)();
+            if (ubicacionAudio.state === 'suspended') ubicacionAudio.resume();
+        } catch (e) {}
+
+        ubicacionConfirmada = undefined;
+        ubicacionCandidata = undefined;
+        ubicacionLecturas = 0;
+        ubicacionSeguir = true;
+        document.getElementById('btn-ubicacion').textContent = '⏹ Dejar de compartir';
+        pintarColonia('Obteniendo tu ubicación…');
+        mostrarAviso('Acepta el permiso de ubicación si el navegador lo pide.', 'info');
+
+        ubicacionWatchId = navigator.geolocation.watchPosition(procesarUbicacion, errorUbicacion, {
+            enableHighAccuracy: true, maximumAge: 3000, timeout: 20000
+        });
+    }
+
+    function detenerUbicacion() {
+        navigator.geolocation.clearWatch(ubicacionWatchId);
+        ubicacionWatchId = null;
+        if (ubicacionMarker) { map.removeLayer(ubicacionMarker); ubicacionMarker = null; }
+        if (ubicacionPrecision) { map.removeLayer(ubicacionPrecision); ubicacionPrecision = null; }
+        document.getElementById('ubicacion-estado').hidden = true;
+        document.getElementById('btn-ubicacion').textContent = '📍 Compartir mi ubicación';
+    }
+
+    function centrarEnMi() {
+        ubicacionSeguir = true;
+        if (ubicacionMarker) map.panTo(ubicacionMarker.getLatLng());
+    }
+
 
     cargarCapas();
 </script>
