@@ -273,13 +273,13 @@
 
         .map-sheet-grid {
             display: grid;
-            grid-template-columns: 1fr 220px;
+            grid-template-columns: 1fr;
             gap: 14px;
             align-items: stretch;
         }
         #print-map-canvas {
             width: 100%;
-            height: 490px;
+            height: 620px;
             border-radius: 6px;
             border: 1px solid #cbd5e1;
         }
@@ -995,7 +995,6 @@
         topTitle.textContent = `Vista previa del reporte (${1 + Math.ceil(todasLasColonias.length / 2)} hojas listas)`;
         container.innerHTML = '';
 
-        const leyendaHTML = construirSimbologia(seleccion, todasLasColonias, true);
 
         const hojaMapa = document.createElement('div');
         hojaMapa.className = 'print-page';
@@ -1006,10 +1005,6 @@
             </div>
             <div class="map-sheet-grid">
                 <div id="print-map-canvas"></div>
-                <div class="sheet-legend-box">
-                    <h3>Leyenda</h3>
-                    ${leyendaHTML}
-                </div>
             </div>
         `;
         container.appendChild(hojaMapa);
