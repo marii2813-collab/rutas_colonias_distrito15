@@ -202,7 +202,6 @@
         }
         .marca-parada .abajo::before { bottom: auto; top: 4px; }
         .marca-parada .abajo b { bottom: auto; top: 13px; }
-        .leyenda-compacta .punto-parada { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #0f172a; background: #fff; }
         .ubicacion-estado {
             position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
             z-index: 1000; width: min(440px, calc(100% - 40px));
@@ -277,6 +276,7 @@
             background: #ffffff;
             width: 100%;
             max-width: 960px;
+            min-width: 960px;
             margin: 0 auto 22px;
             padding: 20px 24px;
             border-radius: 6px;
@@ -295,12 +295,12 @@
         .page-meta { font-size: 0.78rem; color: #64748b; }
 
         #print-map-canvas {
-            width: 100%;
-            height: 620px;
+            width: 912px;
+            height: 650px;
+            margin: 0 auto;
             border-radius: 6px;
             border: 1px solid #cbd5e1;
         }
-        #print-map-canvas .leaflet-tile-pane { opacity: 0.9; }
         .leyenda-compacta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 6px; font-size: 0.74rem; font-weight: 600; color: #1e293b; }
         .leyenda-compacta span { display: inline-flex; align-items: center; gap: 5px; }
         .leyenda-compacta i { width: 11px; height: 11px; border-radius: 2px; }
@@ -1059,7 +1059,7 @@
     }
 
     function iconoParada(p, color, abajo) {
-        return L.divIcon({ className: 'marca-parada', html: `<div class="pin${abajo ? ' abajo' : ''}" style="--c:${color};"><i></i><b>${p.id}</b></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
+        return L.divIcon({ className: 'marca-parada', html: `<div class="pin${abajo ? ' abajo' : ''}" style="--c:${color};"><i></i><b>🚚 ${p.id}</b></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
     }
 
     const guiaParada = L.layerGroup().addTo(map);
@@ -1170,7 +1170,7 @@
                 <div class="leyenda-compacta">
                     ${analisisRutas.map(r => `<span><i style="background:${r.color};"></i>Ruta ${r.numero}</span>`).join('')}
                     <span><i class="legend-sw-interes"></i>Colonia de interés</span>
-                    <span><i class="punto-parada"></i>Parada de camioneta (ruta.número)</span>
+                    <span>🚚 Parada de camioneta (ruta.número)</span>
                 </div>
             </div>`;
 
@@ -1208,7 +1208,7 @@
             printMapInstance = null;
         }
 
-        printMapInstance = L.map('print-map-canvas', { zoomControl: false, attributionControl: false });
+        printMapInstance = L.map('print-map-canvas', { zoomControl: false, attributionControl: false, zoomSnap: 0.05 });
         printMapInstance.setView([19.395, -99.115], 13);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(printMapInstance);
 
@@ -1258,7 +1258,8 @@
         setTimeout(() => {
             printMapInstance.invalidateSize();
             if (boundsInteres && boundsInteres.isValid()) {
-                printMapInstance.fitBounds(boundsInteres, { padding: [12, 12], maxZoom: 17 });
+                // margen justo para que no se corten las etiquetas de las paradas
+                printMapInstance.fitBounds(boundsInteres, { padding: [14, 30], maxZoom: 18 });
             } else if (capasLeaflet.distrito) {
                 printMapInstance.fitBounds(capasLeaflet.distrito.getBounds(), { padding: [15, 15] });
             }
