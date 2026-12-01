@@ -170,7 +170,6 @@
 
         /* Compartir ubicación */
         [hidden] { display: none !important; }
-        .colonia-label-interes.oculta { display: none !important; }
         .colonia-label-interes .lbl-tipo { display: block; font-size: 0.78em; font-weight: 600; }
         .colonia-label-interes .lbl-nombre { display: block; }
         .btn-ubicacion {
@@ -487,6 +486,7 @@
     // Tamaño de las etiquetas según el zoom de cada mapa (vista principal e impresa son independientes)
     // Factor de escala de las etiquetas: baja este número para hacerlas más pequeñas, súbelo para agrandarlas
     const FACTOR_ETIQUETAS = 1.0;
+    const TAMANO_MINIMO_ETIQUETA = 8;
 
     function tamanoEtiquetaPorZoom(zoom) {
         let base;
@@ -508,19 +508,45 @@
         const metrosPorPixel = 156543.03392 * Math.cos(mapa.getCenter().lat * Math.PI / 180) / Math.pow(2, zoom);
         el.style.setProperty('--lbl-size', base + 'px');
 
-        el.querySelectorAll('.colonia-label-interes').forEach(lbl => {
+        // Todas las colonias muestran su nombre: se reduce la letra, pero nunca se oculta
+        const etiquetas = [...el.querySelectorAll('.colonia-label-interes')];
+        etiquetas.forEach(lbl => {
             const radioPx = parseFloat(lbl.dataset.radio || '0') / metrosPorPixel;
-            const maxW = Math.min(140, Math.max(30, 1.8 * radioPx));
-            const maxH = Math.max(8, 1.3 * radioPx);
-            lbl.classList.remove('oculta');
+            const maxW = Math.min(140, Math.max(62, 1.8 * radioPx));
+            const maxH = Math.max(18, 1.3 * radioPx);
+            lbl.style.transform = '';
             lbl.style.maxWidth = maxW + 'px';
-            let size = base;
+            let size = Math.max(base, TAMANO_MINIMO_ETIQUETA);
             lbl.style.fontSize = size + 'px';
-            while ((lbl.offsetHeight > maxH || lbl.offsetWidth > maxW + 1) && size > 6) {
+            while ((lbl.offsetHeight > maxH || lbl.offsetWidth > maxW + 1) && size > TAMANO_MINIMO_ETIQUETA) {
                 size -= 0.5;
                 lbl.style.fontSize = size + 'px';
             }
-            if (lbl.offsetHeight > maxH || lbl.offsetWidth > maxW + 1) lbl.classList.add('oculta');
+        });
+        separarEtiquetas(el, etiquetas);
+    }
+
+    // Recorre un poco las etiquetas que chocan entre sí o con una parada de camioneta
+    function separarEtiquetas(el, etiquetas) {
+        const ocupados = [...el.querySelectorAll('.marca-parada b, .marca-parada i')].map(n => n.getBoundingClientRect());
+        const cruce = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+            Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+        const opciones = [[0, 0]];
+        [0.6, 1, 1.5, 2.1].forEach(f => opciones.push(
+            [0, -18 * f], [0, 18 * f], [-34 * f, 0], [34 * f, 0],
+            [-28 * f, -16 * f], [28 * f, -16 * f], [-28 * f, 16 * f], [28 * f, 16 * f]));
+        // Las de colonias más chicas tienen menos espacio, así que se acomodan primero
+        etiquetas.sort((a, b) => parseFloat(a.dataset.radio) - parseFloat(b.dataset.radio)).forEach(lbl => {
+            const r = lbl.getBoundingClientRect();
+            let mejor = null;
+            for (const [dx, dy] of opciones) {
+                const caja = { left: r.left + dx, right: r.right + dx, top: r.top + dy, bottom: r.bottom + dy };
+                const choque = ocupados.reduce((t, o) => t + cruce(caja, o), 0);
+                if (!mejor || choque < mejor.choque) mejor = { dx: dx, dy: dy, caja: caja, choque: choque };
+                if (!choque) break;
+            }
+            lbl.style.transform = `translate(calc(-50% + ${mejor.dx}px), calc(-50% + ${mejor.dy}px))`;
+            ocupados.push(mejor.caja);
         });
     }
 
@@ -1259,9 +1285,9 @@
             printMapInstance.invalidateSize();
             if (boundsInteres && boundsInteres.isValid()) {
                 // margen justo para que no se corten las etiquetas de las paradas
-                printMapInstance.fitBounds(boundsInteres, { padding: [14, 30], maxZoom: 18 });
+                printMapInstance.fitBounds(boundsInteres, { padding: [14, 30], maxZoom: 18, animate: false });
             } else if (capasLeaflet.distrito) {
-                printMapInstance.fitBounds(capasLeaflet.distrito.getBounds(), { padding: [15, 15] });
+                printMapInstance.fitBounds(capasLeaflet.distrito.getBounds(), { padding: [15, 15], animate: false });
             }
             ajustarEtiquetas(printMapInstance, 'print-map-canvas');
         }, 120);
