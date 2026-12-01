@@ -180,30 +180,22 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
         }
         .btn-ubicacion:hover { background: #0f172a; }
-        .btn-puntos {
-            position: absolute; bottom: 66px; left: 20px; z-index: 999;
-            background: #7e22ce; color: #ffffff; border: none; border-radius: 8px;
-            padding: 10px 14px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        }
-        .puntos-panel {
-            position: absolute; top: 14px; right: 14px; z-index: 1000;
-            width: min(360px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow-y: auto;
-            background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); padding: 10px 12px; font-size: 0.8rem;
-        }
-        .pp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.9rem; }
-        .pp-head button { background: #e2e8f0; border: none; border-radius: 6px; padding: 4px 9px; cursor: pointer; font-weight: 600; }
-        .pp-sec { margin-top: 10px; }
-        .pp-sec ul { margin: 4px 0 0 16px; }
-        .pp-sec li { margin-bottom: 4px; line-height: 1.3; cursor: pointer; }
-        .pp-sec li:hover { text-decoration: underline; }
-        .pp-nota { color: #92400e; margin: 6px 0; line-height: 1.35; }
-        .btn-cobertura {
-            position: absolute; bottom: 110px; left: 20px; z-index: 999;
-            background: #047857; color: #ffffff; border: none; border-radius: 8px;
-            padding: 10px 14px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        /* Paradas de camioneta */
+        .parada { padding: 10px 0; border-bottom: 1px dashed #e2e8f0; cursor: pointer; font-size: 0.8rem; line-height: 1.45; color: #334155; }
+        .parada:last-child { border-bottom: none; }
+        .parada:hover { background: #f8fafc; }
+        .parada h4 { font-size: 0.86rem; color: #0f172a; display: flex; gap: 8px; align-items: flex-start; margin-bottom: 4px; }
+        .num { flex-shrink: 0; min-width: 30px; text-align: center; color: #fff; border-radius: 999px; font-size: 0.74rem; font-weight: 700; padding: 1px 6px; }
+        .tag-comp { display: inline-block; background: #fef3c7; color: #92400e; border-radius: 4px; padding: 0 6px; font-size: 0.7rem; font-weight: 700; }
+        .nota { background: #fffbeb; border-left: 3px solid #d97706; padding: 7px 9px; border-radius: 0 6px 6px 0; font-size: 0.78rem; color: #78350f; margin-top: 8px; line-height: 1.4; }
+        details.alternas { margin-top: 8px; font-size: 0.78rem; }
+        details.alternas summary { cursor: pointer; font-weight: 700; color: #1d4ed8; }
+        input[type="file"] { width: 100%; font-size: 0.78rem; }
+        .marca-parada { background: transparent !important; border: none !important; }
+        .marca-parada span {
+            display: inline-block; transform: translate(-50%, -50%); white-space: nowrap;
+            color: #fff; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+            border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,0.45);
         }
         .ubicacion-estado {
             position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
@@ -320,44 +312,11 @@
             margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;
         }
 
-        /* 2 colonias por hoja */
-        .colonias-two-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 14px;
-        }
-        .colonia-sheet-card {
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            padding: 13px 16px;
-            background: #ffffff;
-            break-inside: avoid;
-        }
-        .colonia-sheet-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 7px;
-            padding-bottom: 5px;
-            border-bottom: 1px solid #f1f5f9;
-        }
-        .colonia-sheet-top h4 { font-size: 0.98rem; color: #0f172a; }
-        .ruta-tag {
-            font-size: 0.74rem; font-weight: 700; padding: 2px 8px;
-            border-radius: 999px; background: #eff6ff; color: #1d4ed8;
-        }
-        .perimetro-line {
-            font-size: 0.83rem; color: #1e293b; line-height: 1.45; margin-bottom: 8px;
-        }
-        .perimetro-line strong { color: #0f172a; }
-        .cruces-sheet-box {
-            background: #fffbeb; border-left: 3px solid #d97706;
-            padding: 8px 12px; border-radius: 0 6px 6px 0;
-            font-size: 0.8rem; color: #78350f;
-        }
-        .cruces-sheet-box strong { display: block; margin-bottom: 3px; color: #92400e; }
-        .cruces-sheet-box ul { padding-left: 16px; }
-        .cruces-sheet-box li { margin-bottom: 2px; line-height: 1.38; }
+        .tabla-paradas { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        .tabla-paradas th, .tabla-paradas td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; vertical-align: top; line-height: 1.35; }
+        .tabla-paradas th { background: #f1f5f9; font-size: 0.72rem; text-transform: uppercase; }
+        .tabla-paradas tr { break-inside: avoid; }
+        .tabla-paradas .firma { width: 24%; }
 
         @media print {
             body > *:not(#preview-modal) { display: none !important; }
@@ -370,7 +329,7 @@
                 margin: 0; padding: 10px 14px; page-break-after: always;
             }
             .print-page:last-child { page-break-after: auto; }
-            .sheet-legend-box, .cruces-sheet-box, .ruta-tag, .colonia-label-interes {
+            .sheet-legend-box, .nota, .num, .tag-comp, .marca-parada span, .tabla-paradas th, .colonia-label-interes {
                 -webkit-print-color-adjust: exact; print-color-adjust: exact;
             }
         }
@@ -381,7 +340,7 @@
 <div id="sidebar">
     <div class="header">
         <h1>Visor Territorial — Distrito 15</h1>
-        <p>Rutas, Colonias, Perímetro Vial y Colindancias</p>
+        <p>Rutas, Colonias y Paradas de Camioneta</p>
     </div>
 
     <div class="tabs">
@@ -400,6 +359,14 @@
                 <option value="ruta_3">Reporte — Ruta 3</option>
                 <option value="ruta_4">Reporte — Ruta 4</option>
             </select>
+            <label for="select-alcance" style="margin-top:10px;">Alcance a pie desde la camioneta:</label>
+            <select id="select-alcance" onchange="actualizarVistaRuta()">
+                <option value="30">En la esquina (colonias a 30 m)</option>
+                <option value="150">Caminando hasta 150 m</option>
+                <option value="300">Caminando hasta 300 m</option>
+            </select>
+            <label for="archivo-intersec" style="margin-top:10px;">Capa de intersecciones (.geojson):</label>
+            <input type="file" id="archivo-intersec" accept=".geojson,.json" onchange="cargarArchivoIntersecciones(this)">
             <div class="btn-group">
                 <button class="btn btn-preview" onclick="abrirVistaPreviaReporte()">📄 Mapa + Reporte</button>
                 <button class="btn btn-txt" onclick="descargarReporteTXT()">⬇ Descargar (.txt)</button>
@@ -417,6 +384,10 @@
             Activa o desactiva las capas visibles en el mapa:
         </p>
 
+        <label class="layer-toggle">
+            <span class="layer-info"><span class="swatch" style="background: #1e293b; border-radius: 50%;"></span> Paradas de camioneta</span>
+            <input type="checkbox" checked onchange="toggleCapa('paradas', this.checked)">
+        </label>
         <label class="layer-toggle">
             <span class="layer-info"><span class="swatch" style="border: 2px dashed #1e293b;"></span> Límite Distrito 15</span>
             <input type="checkbox" checked onchange="toggleCapa('distrito', this.checked)">
@@ -451,12 +422,6 @@
 <div id="map-wrapper">
     <div id="map"></div>
     <div class="map-legend-floating" id="leyenda-mapa"></div>
-    <button id="btn-cobertura" class="btn-cobertura" onclick="toggleCobertura()">🚗 Cobertura por calle</button>
-    <button id="btn-puntos" class="btn-puntos" onclick="toggleAnalisisPuntos()">🔎 Puntos estratégicos</button>
-    <div id="puntos-panel" class="puntos-panel" hidden>
-        <div class="pp-head"><b id="pp-titulo">Puntos estratégicos del distrito</b><button onclick="cerrarPuntos()">Cerrar</button></div>
-        <div id="pp-body"></div>
-    </div>
     <button id="btn-ubicacion" class="btn-ubicacion" onclick="toggleUbicacion()">📍 Compartir mi ubicación</button>
     <div id="ubicacion-estado" class="ubicacion-estado" hidden>
         <div class="ue-colonia">
@@ -493,6 +458,9 @@
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap'
     }).addTo(map);
+
+    // Si tu capa nueva tiene otro nombre, cámbialo aquí (o cárgala con el botón del panel)
+    const ARCHIVO_INTERSECCIONES = 'capas/valores_intersec_colonias.geojson';
 
     const datos = {
         distrito: null,
@@ -636,6 +604,7 @@
                 }).addTo(map);
             });
 
+            await cargarInterseccionesPorDefecto();
             actualizarVistaRuta();
 
         } catch (error) {
@@ -838,6 +807,7 @@
         });
 
         renderizarEtiquetasInteres(etiquetasInteresLayerGroup, featuresInteres);
+        pintarParadas(capasLeaflet.paradas, analisis);
 
         const boundsInteres = getBoundsColoniasInteres(featuresInteres);
         if (boundsInteres && boundsInteres.isValid()) {
@@ -851,179 +821,353 @@
         generarReporteLateral();
     }
 
+    // Colonias de interés de cada ruta (una colonia puede venir en varios polígonos)
     function analizarRuta(rutaKey) {
-        const rutaGeo = datos.rutas[rutaKey];
-        const resultado = {
-            key: rutaKey,
-            nombre: rutaKey.replace('_', ' ').toUpperCase(),
-            color: coloresRutas[rutaKey],
-            colonias: []
-        };
-
         const cvesRuta = new Set();
         const nombresRuta = new Set();
-
-        rutaGeo.features.forEach(f => {
+        datos.rutas[rutaKey].features.forEach(f => {
             const cve = getCveColonia(f.properties);
             const nom = getCampoColonia(f.properties);
             if (cve) cvesRuta.add(cve.toLowerCase());
             if (nom) nombresRuta.add(nom.toLowerCase());
         });
 
-        const coloniasDeRuta = datos.colonias.features.filter(colFeature => {
-            const cve = getCveColonia(colFeature.properties).toLowerCase();
-            const nom = getCampoColonia(colFeature.properties).toLowerCase();
-            return (cve && cvesRuta.has(cve)) || (nom && nombresRuta.has(nom));
-        });
+        const resultado = {
+            key: rutaKey,
+            numero: rutaKey.split('_')[1],
+            nombre: rutaKey.replace('_', ' ').toUpperCase(),
+            color: coloresRutas[rutaKey],
+            colonias: []
+        };
 
-        const coloniasConBuffer = datos.colonias.features.map(cf => ({
-            feature: cf,
-            nombre: getCampoColonia(cf.properties),
-            cve: getCveColonia(cf.properties),
-            buffered: turf.buffer(cf, 0.03, { units: 'kilometers' })
-        }));
-
-        coloniasDeRuta.forEach(colFeature => {
-            const nombreColonia = getCampoColonia(colFeature.properties) || getCveColonia(colFeature.properties);
-            const cveColonia = getCveColonia(colFeature.properties);
-            const colBuffer = turf.buffer(colFeature, 0.03, { units: 'kilometers' });
-
-            let borderGeo = null;
-            try {
-                const polyLine = turf.polygonToLine(colFeature);
-                borderGeo = turf.buffer(polyLine, 0.03, { units: 'kilometers' });
-            } catch (e) {
-                borderGeo = colBuffer;
-            }
-
-            let colObj = resultado.colonias.find(c =>
-                (cveColonia && c.cve === cveColonia) ||
-                c.nombre.toLowerCase() === nombreColonia.toLowerCase()
-            );
-
-            if (!colObj) {
-                colObj = {
-                    feature: colFeature,
-                    cve: cveColonia,
-                    nombre: nombreColonia,
-                    avenidasPerimetro: new Set(),
-                    crucesPorAvenida: new Map()
-                };
-                resultado.colonias.push(colObj);
-            }
-
-            datos.vialidades.features.forEach(vialFeature => {
-                const vial = getNombreVialidad(vialFeature.properties);
-                if (!vial.completa) return;
-
-                const tipoUpper = vial.tipo.toUpperCase();
-                const esAvenida =
-                    tipoUpper.includes("AVENIDA") ||
-                    tipoUpper.includes("CALZADA") ||
-                    tipoUpper.includes("EJE") ||
-                    tipoUpper.includes("VIADUCTO") ||
-                    tipoUpper.includes("BLVD") ||
-                    tipoUpper.includes("BOULEVARD");
-
-                if (!esAvenida) return;
-
-                const tocaPerimetro = turf.booleanIntersects(vialFeature, borderGeo) || turf.booleanIntersects(vialFeature, colBuffer);
-                if (tocaPerimetro) {
-                    colObj.avenidasPerimetro.add(vial.completa);
-
-                    coloniasConBuffer.forEach(otra => {
-                        const esMisma =
-                            (cveColonia && otra.cve && cveColonia === otra.cve) ||
-                            (otra.nombre && otra.nombre.toLowerCase() === nombreColonia.toLowerCase());
-
-                        if (!esMisma && otra.nombre && turf.booleanIntersects(vialFeature, otra.buffered)) {
-                            if (!colObj.crucesPorAvenida.has(vial.completa)) {
-                                colObj.crucesPorAvenida.set(vial.completa, new Set());
-                            }
-                            colObj.crucesPorAvenida.get(vial.completa).add(otra.nombre);
-                        }
-                    });
-                }
-            });
-        });
-
-        resultado.colonias = resultado.colonias.map(c => {
-            const referenciasCruce = [];
-            c.crucesPorAvenida.forEach((vecinasSet, nomAv) => {
-                const vecinas = Array.from(vecinasSet).sort().join(' / ');
-                referenciasCruce.push(`Si cruzas o sigues por <b>${nomAv}</b>, colindas o pasas hacia <b>${vecinas}</b>.`);
-            });
-
-            return {
-                feature: c.feature,
-                cve: c.cve,
-                rutaNombre: resultado.nombre,
-                rutaColor: resultado.color,
-                nombre: c.nombre,
-                avenidasPerimetro: Array.from(c.avenidasPerimetro).sort(),
-                referenciasCruce
-            };
+        datos.colonias.features.forEach(f => {
+            const cve = getCveColonia(f.properties);
+            const nom = getCampoColonia(f.properties) || cve;
+            if (!((cve && cvesRuta.has(cve.toLowerCase())) || (nom && nombresRuta.has(nom.toLowerCase())))) return;
+            const previa = resultado.colonias.find(c =>
+                (cve && c.cve === cve) || c.nombre.toLowerCase() === nom.toLowerCase());
+            if (previa) previa.features.push(f);
+            else resultado.colonias.push({ feature: f, features: [f], cve: cve, nombre: nom });
         });
 
         return resultado;
     }
 
-    function generarReporteLateral() {
-        const seleccion = document.getElementById('select-ruta').value;
-        const contenedor = document.getElementById('contenedor-reporte');
-        contenedor.innerHTML = '';
+    // ===== Paradas de camioneta =====
+    const MINIMO_COLONIAS = 3;
+    const DIST_LAT = 110540;
+    let intersecciones = null;   // [{lng, lat}]
+    let errorIntersecciones = '';
+    let indiceCalles = null;
+    const cachePlanes = new Map();
+    capasLeaflet.paradas = L.layerGroup().addTo(map);
 
-        const rutasAProcesar = seleccion === 'todas'
-            ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4']
-            : [seleccion];
+    function kxEn(lat) { return 111320 * Math.cos(lat * Math.PI / 180); }
 
-        const analisis = rutasAProcesar.map(rKey => analizarRuta(rKey));
-        const totalColonias = analisis.reduce((acc, r) => acc + r.colonias.length, 0);
-
-        contenedor.innerHTML += `
-            <div class="exec-summary">
-                <h2>${seleccion === 'todas' ? 'Reporte General' : analisis[0].nombre}</h2>
-                <p><b>${totalColonias} colonias</b> de interés con sus <b>avenidas perimetrales</b> y <b>referencias de cruce/colindancias</b>.</p>
-            </div>
-        `;
-
-        analisis.forEach(info => {
-            let html = `<div class="report-card">
-                <div class="report-card-header">
-                    <h3><span class="dot-ruta" style="background:${info.color};"></span> ${info.nombre}</h3>
-                    <span class="badge">${info.colonias.length} colonias</span>
-                </div>`;
-
-            info.colonias.forEach(col => {
-                html += `<div class="colonia-block">
-                    <h4>${col.nombre}</h4>
-                    <div class="vial-row"><strong>Avenidas perimetrales:</strong> ${col.avenidasPerimetro.length ? col.avenidasPerimetro.join(', ') : 'Sin avenidas perimetrales registradas'}</div>`;
-                if (col.referenciasCruce.length > 0) {
-                    html += `<div class="cruce-box"><strong>Cruces y colindancias:</strong><ul>`;
-                    col.referenciasCruce.slice(0, 5).forEach(ref => html += `<li>${ref}</li>`);
-                    html += `</ul></div>`;
+    function leerIntersecciones(gj) {
+        const vistos = new Set();
+        const puntos = [];
+        (gj.features || []).forEach(f => {
+            const g = f.geometry;
+            if (!g) return;
+            const coords = g.type === 'Point' ? [g.coordinates]
+                : g.type === 'MultiPoint' ? g.coordinates
+                : [turf.pointOnFeature(f).geometry.coordinates];
+            coords.forEach(c => {
+                const lng = Number(c[0]), lat = Number(c[1]);
+                if (!isFinite(lng) || !isFinite(lat)) return;
+                if (Math.abs(lng) > 180 || Math.abs(lat) > 90) {
+                    throw new Error('La capa no está en latitud/longitud. En QGIS expórtala con SRC EPSG:4326.');
                 }
-                html += `</div>`;
+                const k = lng.toFixed(5) + ',' + lat.toFixed(5);
+                if (!vistos.has(k)) { vistos.add(k); puntos.push({ lng: lng, lat: lat }); }
             });
+        });
+        if (!puntos.length) throw new Error('La capa no contiene puntos.');
+        return puntos;
+    }
 
-            html += `</div>`;
-            contenedor.innerHTML += html;
+    async function cargarInterseccionesPorDefecto() {
+        try {
+            const r = await fetch(ARCHIVO_INTERSECCIONES);
+            if (!r.ok) return;
+            intersecciones = leerIntersecciones(await r.json());
+        } catch (e) { errorIntersecciones = e.message; }
+    }
+
+    async function cargarArchivoIntersecciones(input) {
+        const archivo = input.files[0];
+        if (!archivo) return;
+        try {
+            intersecciones = leerIntersecciones(JSON.parse(await archivo.text()));
+            errorIntersecciones = '';
+        } catch (e) {
+            intersecciones = null;
+            errorIntersecciones = e.message;
+        }
+        cachePlanes.clear();
+        actualizarVistaRuta();
+    }
+
+    // Índice de tramos de calle por celdas, para saber en qué calle queda cada punto
+    const CELDA = 0.002;
+    function construirIndiceCalles() {
+        const idx = new Map();
+        datos.vialidades.features.forEach(f => {
+            const vial = getNombreVialidad(f.properties);
+            if (!vial.completa || !f.geometry) return;
+            if (/ANDADOR|PEATONAL/.test(vial.tipo.toUpperCase())) return; // ahí no entra la camioneta
+            const principal = /AVENIDA|CALZADA|EJE|VIADUCTO|BLVD|BOULEVARD/.test(vial.tipo.toUpperCase());
+            const lineas = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
+            lineas.forEach(l => {
+                for (let i = 0; i < l.length - 1; i++) {
+                    const seg = { a: l[i], b: l[i + 1], nombre: vial.completa, principal: principal };
+                    const x0 = Math.floor(Math.min(seg.a[0], seg.b[0]) / CELDA), x1 = Math.floor(Math.max(seg.a[0], seg.b[0]) / CELDA);
+                    const y0 = Math.floor(Math.min(seg.a[1], seg.b[1]) / CELDA), y1 = Math.floor(Math.max(seg.a[1], seg.b[1]) / CELDA);
+                    for (let x = x0; x <= x1; x++) {
+                        for (let y = y0; y <= y1; y++) {
+                            const k = x + ',' + y;
+                            if (!idx.has(k)) idx.set(k, []);
+                            idx.get(k).push(seg);
+                        }
+                    }
+                }
+            });
+        });
+        return idx;
+    }
+
+    // Calles a menos de 'max' metros del punto, de la más cercana a la más lejana
+    function callesCercanas(p, max) {
+        if (!indiceCalles) indiceCalles = construirIndiceCalles();
+        const kx = kxEn(p.lat);
+        const cx = Math.floor(p.lng / CELDA), cy = Math.floor(p.lat / CELDA);
+        const mejores = new Map();
+        for (let x = cx - 1; x <= cx + 1; x++) {
+            for (let y = cy - 1; y <= cy + 1; y++) {
+                (indiceCalles.get(x + ',' + y) || []).forEach(s => {
+                    const ax = (s.a[0] - p.lng) * kx, ay = (s.a[1] - p.lat) * DIST_LAT;
+                    const dx = (s.b[0] - s.a[0]) * kx, dy = (s.b[1] - s.a[1]) * DIST_LAT;
+                    const len2 = dx * dx + dy * dy;
+                    const t = Math.max(0, Math.min(1, len2 ? -(ax * dx + ay * dy) / len2 : 0));
+                    const d = Math.hypot(ax + t * dx, ay + t * dy);
+                    const previo = mejores.get(s.nombre);
+                    if (d <= max && (!previo || d < previo.d)) {
+                        mejores.set(s.nombre, {
+                            nombre: s.nombre, principal: s.principal, d: d,
+                            lng: s.a[0] + t * (s.b[0] - s.a[0]), lat: s.a[1] + t * (s.b[1] - s.a[1])
+                        });
+                    }
+                });
+            }
+        }
+        return [...mejores.values()].sort((a, b) => a.d - b.d);
+    }
+
+    // ¿El punto está dentro de la colonia o a menos de 'radio' metros de su borde?
+    function alcanzaColonia(p, col, radio) {
+        const kx = kxEn(p.lat);
+        const mx = radio / kx, my = radio / DIST_LAT;
+        return col.features.some(f => {
+            if (!f.bbox_) f.bbox_ = turf.bbox(f);
+            const b = f.bbox_;
+            if (p.lng < b[0] - mx || p.lng > b[2] + mx || p.lat < b[1] - my || p.lat > b[3] + my) return false;
+            if (turf.booleanPointInPolygon(turf.point([p.lng, p.lat]), f)) return true;
+            const g = f.geometry;
+            const anillos = g.type === 'Polygon' ? g.coordinates : g.coordinates.flat();
+            return anillos.some(an => an.some((v, i) => {
+                if (i === an.length - 1) return false;
+                const ax = (v[0] - p.lng) * kx, ay = (v[1] - p.lat) * DIST_LAT;
+                const dx = (an[i + 1][0] - v[0]) * kx, dy = (an[i + 1][1] - v[1]) * DIST_LAT;
+                const len2 = dx * dx + dy * dy;
+                const t = Math.max(0, Math.min(1, len2 ? -(ax * dx + ay * dy) / len2 : 0));
+                return Math.hypot(ax + t * dx, ay + t * dy) <= radio;
+            }));
         });
     }
 
+    const contarBits = m => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
+
+    // Menor número de paradas que cubre la mayor cantidad posible de colonias de la ruta.
+    // En empate: menos paradas de menos de 3 colonias, más colonias por parada y puntos más precisos.
+    function elegirParadas(candidatas) {
+        const mejor = new Map([[0, { costo: [0, 0, 0, 0], lista: [] }]]);
+        const menor = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
+        // Por cada combinación de colonias basta la mejor candidata
+        const porMascara = new Map();
+        candidatas.forEach(c => {
+            const o = porMascara.get(c.mascara);
+            if (!o || c.desvio < o.desvio) porMascara.set(c.mascara, c);
+        });
+        const unicas = [...porMascara.values()];
+        const pendientes = [0];
+        // Una máscara solo crece, así que se procesan en orden ascendente
+        while (pendientes.length) {
+            pendientes.sort((a, b) => a - b);
+            const m = pendientes.shift();
+            const base = mejor.get(m);
+            unicas.forEach(c => {
+                const nueva = m | c.mascara;
+                if (nueva === m) return;
+                const n = contarBits(c.mascara);
+                const costo = [base.costo[0] + 1, base.costo[1] + (n < MINIMO_COLONIAS ? 1 : 0), base.costo[2] - n, base.costo[3] + c.desvio];
+                const previo = mejor.get(nueva);
+                if (!previo) pendientes.push(nueva);
+                if (!previo || menor(costo, previo.costo)) mejor.set(nueva, { costo: costo, lista: base.lista.concat(c) });
+            });
+        }
+        let mascaraFinal = 0;
+        mejor.forEach((v, m) => { if (contarBits(m) > contarBits(mascaraFinal)) mascaraFinal = m; });
+        return mejor.get(mascaraFinal).lista;
+    }
+
+    function planDeRuta(ruta) {
+        const radio = Number(document.getElementById('select-alcance').value);
+        const clave = ruta.key + '|' + radio;
+        if (cachePlanes.has(clave)) return cachePlanes.get(clave);
+
+        const candidatas = [];
+        (intersecciones || []).forEach(p => {
+            let mascara = 0;
+            ruta.colonias.forEach((col, i) => { if (alcanzaColonia(p, col, radio)) mascara |= (1 << i); });
+            if (!mascara) return;
+            const calles = callesCercanas(p, 60);
+            if (!calles.length) return; // sin calle con nombre no hay dónde dejar la camioneta
+            const esquina = calles.filter(c => c.d <= Math.max(15, calles[0].d + 5)).slice(0, 3)
+                .sort((a, b) => b.principal - a.principal);
+            const sitio = esquina[0];
+            candidatas.push({
+                lng: sitio.lng, lat: sitio.lat, mascara: mascara,
+                desvio: Math.round(calles[0].d),
+                calles: esquina.map(c => c.nombre),
+                colonias: ruta.colonias.filter((c, i) => mascara & (1 << i))
+            });
+        });
+
+        const paradas = elegirParadas(candidatas)
+            .sort((a, b) => b.colonias.length - a.colonias.length || b.lat - a.lat)
+            .map((c, i) => Object.assign({}, c, { id: `${ruta.numero}.${i + 1}`, enviar: [] }));
+
+        // Cada colonia se asigna a una sola parada para no mandar dos veces a la gente
+        const cubiertas = new Set();
+        paradas.forEach(p => p.colonias.forEach(col => {
+            if (!cubiertas.has(col)) { cubiertas.add(col); p.enviar.push(col); }
+        }));
+
+        // Otras opciones de 3 o más colonias, por si no hay lugar para estacionarse
+        const usadas = new Set(paradas.map(p => p.calles.join('|') + p.mascara));
+        const alternas = [];
+        candidatas.filter(c => c.colonias.length >= MINIMO_COLONIAS)
+            .sort((a, b) => b.colonias.length - a.colonias.length || a.desvio - b.desvio)
+            .forEach(c => {
+                const k = c.calles.join('|') + c.mascara;
+                if (!usadas.has(k) && alternas.length < 8) { usadas.add(k); alternas.push(c); }
+            });
+
+        const plan = { radio: radio, paradas: paradas, alternas: alternas, faltantes: ruta.colonias.filter(c => !cubiertas.has(c)) };
+        cachePlanes.set(clave, plan);
+        return plan;
+    }
+
+    const lugar = p => p.calles.join(' esquina con ');
+    const nombresDe = lista => lista.map(c => c.nombre).join(', ');
+    const resumenPlan = (ruta, plan) =>
+        `${ruta.colonias.length - plan.faltantes.length} de ${ruta.colonias.length} colonias cubiertas con ${plan.paradas.length} parada(s)`;
+
+    function avisoIntersecciones() {
+        return errorIntersecciones
+            ? 'No se pudo leer la capa de intersecciones: ' + errorIntersecciones
+            : 'Falta la capa de intersecciones. Cárgala con el botón "Capa de intersecciones" de este panel.';
+    }
+
+    function iconoParada(p, color) {
+        return L.divIcon({ className: 'marca-parada', html: `<span style="background:${color};">🚚 ${p.id}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] });
+    }
+
+    const guiaParada = L.layerGroup().addTo(map);
+
+    function pintarParadas(grupo, analisis) {
+        grupo.clearLayers();
+        guiaParada.clearLayers();
+        if (!intersecciones) return;
+        analisis.forEach(ruta => planDeRuta(ruta).paradas.forEach(p => {
+            L.marker([p.lat, p.lng], { icon: iconoParada(p, ruta.color), zIndexOffset: 1000 })
+                .bindPopup(`<b>Parada ${p.id}</b><br>Deja la camioneta en <b>${lugar(p)}</b><br>Desde aquí cubres: ${nombresDe(p.colonias)}`)
+                .addTo(grupo);
+        }));
+    }
+
+    // Acerca el mapa a la parada y traza una guía hacia cada colonia que se cubre desde ahí
+    function verParada(rutaKey, indice, esAlterna) {
+        const ruta = analizarRuta(rutaKey);
+        const plan = planDeRuta(ruta);
+        const p = (esAlterna ? plan.alternas : plan.paradas)[indice];
+        guiaParada.clearLayers();
+        const bounds = L.latLngBounds([[p.lat, p.lng]]);
+        p.colonias.forEach(col => {
+            const c = puntoInteriorColonia(col.feature);
+            L.polyline([[p.lat, p.lng], [c.lat, c.lng]], { color: '#0f172a', weight: 2.5, dashArray: '5, 7', interactive: false }).addTo(guiaParada);
+            bounds.extend([c.lat, c.lng]);
+        });
+        L.circleMarker([p.lat, p.lng], { radius: 17, color: '#0f172a', weight: 3, fillOpacity: 0, interactive: false }).addTo(guiaParada);
+        map.fitBounds(bounds, { padding: [60, 60], maxZoom: 17 });
+    }
+
+    function generarReporteLateral() {
+        const seleccion = document.getElementById('select-ruta').value;
+        const contenedor = document.getElementById('contenedor-reporte');
+        const rutas = (seleccion === 'todas' ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'] : [seleccion]).map(analizarRuta);
+        const total = rutas.reduce((acc, r) => acc + r.colonias.length, 0);
+
+        let html = `<div class="exec-summary">
+                <h2>${seleccion === 'todas' ? 'Reporte General' : rutas[0].nombre}</h2>
+                <p><b>${total} colonias</b> de interés. Toca una parada para verla en el mapa.</p>
+            </div>`;
+        if (!intersecciones) html += `<div class="nota">${avisoIntersecciones()}</div>`;
+
+        rutas.forEach(ruta => {
+            html += `<div class="report-card">
+                <div class="report-card-header">
+                    <h3><span class="dot-ruta" style="background:${ruta.color};"></span> ${ruta.nombre}</h3>
+                    <span class="badge">${ruta.colonias.length} colonias</span>
+                </div>`;
+            if (!intersecciones) {
+                html += `<div class="vial-row">${nombresDe(ruta.colonias)}</div></div>`;
+                return;
+            }
+            const plan = planDeRuta(ruta);
+            html += `<div class="vial-row"><strong>${resumenPlan(ruta, plan)}</strong></div>`;
+            plan.paradas.forEach((p, i) => {
+                html += `<div class="parada" onclick="verParada('${ruta.key}', ${i}, false)">
+                    <h4><span class="num" style="background:${ruta.color};">${p.id}</span> Deja la camioneta en ${lugar(p)}</h4>
+                    <div>Desde aquí cubres <b>${p.colonias.length}</b>: ${nombresDe(p.colonias)}</div>
+                    <div><strong>Manda gente a:</strong> ${nombresDe(p.enviar)}</div>
+                    ${p.colonias.length < MINIMO_COLONIAS ? '<span class="tag-comp">Complemento: menos de 3 colonias</span>' : ''}
+                </div>`;
+            });
+            if (plan.faltantes.length) {
+                html += `<div class="nota"><b>Sin parada a ${plan.radio} m:</b> ${nombresDe(plan.faltantes)}. Prueba con un alcance mayor.</div>`;
+            }
+            if (plan.alternas.length) {
+                html += `<details class="alternas"><summary>Otras opciones con 3 o más colonias (${plan.alternas.length})</summary>` +
+                    plan.alternas.map((p, i) => `<div class="parada" onclick="verParada('${ruta.key}', ${i}, true)"><b>${lugar(p)}</b>: ${nombresDe(p.colonias)}</div>`).join('') +
+                    `</details>`;
+            }
+            html += `</div>`;
+        });
+        contenedor.innerHTML = html;
+    }
+
     function abrirVistaPreviaReporte() {
+        if (!datos.colonias) return;
         const seleccion = document.getElementById('select-ruta').value;
         const modal = document.getElementById('preview-modal');
         const container = document.getElementById('preview-pages-container');
         const topTitle = document.getElementById('preview-top-title');
 
-        const rutasAProcesar = seleccion === 'todas'
-            ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4']
-            : [seleccion];
-
-        const analisisRutas = rutasAProcesar.map(rKey => analizarRuta(rKey));
+        const analisisRutas = (seleccion === 'todas' ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'] : [seleccion]).map(analizarRuta);
         const todasLasColonias = analisisRutas.flatMap(r => r.colonias);
-        const featuresInteres = todasLasColonias.map(c => c.feature).filter(Boolean);
+        const featuresInteres = todasLasColonias.map(c => c.feature);
 
         const tituloReporte = seleccion === 'todas'
             ? 'Vista general — Distrito 15 (4 Rutas)'
@@ -1033,73 +1177,50 @@
             day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
         });
 
-        topTitle.textContent = `Vista previa del reporte (${1 + Math.ceil(todasLasColonias.length / 2)} hojas listas)`;
-        container.innerHTML = '';
-
-
-        const leyendaHTML = construirSimbologia(seleccion, todasLasColonias, true);
-        const hojaMapa = document.createElement('div');
-        hojaMapa.className = 'print-page';
-        hojaMapa.innerHTML = `
-            <div class="page-header-bar">
-                <h2>${tituloReporte}</h2>
-                <span class="page-meta">${todasLasColonias.length} colonias · Generado ${fechaStr}</span>
-            </div>
-            <div class="map-sheet-grid">
-                <div id="print-map-canvas"></div>
-                <div class="sheet-legend-box">
-                    <h3>Leyenda</h3>
-                    ${leyendaHTML}
-                </div>
-            </div>
-        `;
-        container.appendChild(hojaMapa);
-
-        for (let i = 0; i < todasLasColonias.length; i += 2) {
-            const grupo = todasLasColonias.slice(i, i + 2);
-            const hojaCol = document.createElement('div');
-            hojaCol.className = 'print-page';
-
-            let cardsHTML = `
+        topTitle.textContent = 'Vista previa del reporte';
+        container.innerHTML = `
+            <div class="print-page">
                 <div class="page-header-bar">
-                    <h2>${tituloReporte} — Perímetro y Colindancias</h2>
-                    <span class="page-meta">Hoja ${Math.floor(i / 2) + 2}</span>
+                    <h2>${tituloReporte}</h2>
+                    <span class="page-meta">${todasLasColonias.length} colonias · Generado ${fechaStr}</span>
                 </div>
-                <div class="colonias-two-grid">
-            `;
-
-            grupo.forEach(col => {
-                const avTexto = col.avenidasPerimetro.length
-                    ? col.avenidasPerimetro.join(', ')
-                    : 'Sin avenidas perimetrales registradas en la capa';
-
-                let crucesHTML = '<div class="cruces-sheet-box"><strong>Referencias de cruce y colindancias:</strong><ul>';
-                if (col.referenciasCruce.length > 0) {
-                    col.referenciasCruce.forEach(ref => crucesHTML += `<li>${ref}</li>`);
-                } else {
-                    crucesHTML += `<li>Sin conexiones perimetrales detectadas con colonias adyacentes.</li>`;
-                }
-                crucesHTML += '</ul></div>';
-
-                cardsHTML += `
-                    <div class="colonia-sheet-card">
-                        <div class="colonia-sheet-top">
-                            <h4>${col.nombre}</h4>
-                            <span class="ruta-tag" style="border-left: 3px solid ${col.rutaColor};">${col.rutaNombre}</span>
-                        </div>
-                        <div class="perimetro-line"><strong>Avenidas que conforman su perímetro:</strong> ${avTexto}</div>
-                        ${crucesHTML}
+                <div class="map-sheet-grid">
+                    <div id="print-map-canvas"></div>
+                    <div class="sheet-legend-box">
+                        <h3>Leyenda</h3>
+                        ${construirSimbologia(seleccion, todasLasColonias, true)}
+                        <div class="legend-row">🚚 Parada de camioneta (ruta.número)</div>
                     </div>
-                `;
-            });
+                </div>
+            </div>`;
 
-            cardsHTML += `</div>`;
-            hojaCol.innerHTML = cardsHTML;
-            container.appendChild(hojaCol);
-        }
+        analisisRutas.forEach(ruta => {
+            let cuerpo;
+            if (!intersecciones) {
+                cuerpo = `<div class="nota">${avisoIntersecciones()}</div>`;
+            } else {
+                const plan = planDeRuta(ruta);
+                cuerpo = `<p class="vial-row"><strong>${resumenPlan(ruta, plan)}</strong> · alcance ${plan.radio} m</p>
+                    <table class="tabla-paradas">
+                        <tr><th>Parada</th><th>Dejar camioneta en</th><th>Colonias que se cubren</th><th>Manda gente a</th><th class="firma">Volanteros asignados</th></tr>` +
+                    plan.paradas.map(p => `<tr>
+                        <td><span class="num" style="background:${ruta.color};">${p.id}</span></td>
+                        <td><b>${lugar(p)}</b></td>
+                        <td>${nombresDe(p.colonias)}</td>
+                        <td>${nombresDe(p.enviar)}</td>
+                        <td></td></tr>`).join('') +
+                    `</table>` +
+                    (plan.faltantes.length ? `<div class="nota"><b>Sin parada a ${plan.radio} m:</b> ${nombresDe(plan.faltantes)}</div>` : '');
+            }
+            container.innerHTML += `<div class="print-page">
+                <div class="page-header-bar"><h2>${ruta.nombre} — Paradas de camioneta</h2><span class="page-meta">Distrito 15</span></div>
+                ${cuerpo}
+            </div>`;
+        });
 
         modal.classList.add('open');
         renderizarMapaEnVistaPrevia(seleccion, todasLasColonias, featuresInteres);
+        pintarParadas(L.layerGroup().addTo(printMapInstance), analisisRutas);
     }
 
     function renderizarMapaEnVistaPrevia(seleccion, coloniasActivas, featuresInteres) {
@@ -1109,6 +1230,7 @@
         }
 
         printMapInstance = L.map('print-map-canvas', { zoomControl: false, attributionControl: false });
+        printMapInstance.setView([19.395, -99.115], 13);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(printMapInstance);
 
         if (datos.distrito) {
@@ -1170,6 +1292,7 @@
     }
 
     function descargarReporteTXT() {
+        if (!datos.colonias) return;
         const seleccion = document.getElementById('select-ruta').value;
         const rutasAProcesar = seleccion === 'todas'
             ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4']
@@ -1182,16 +1305,25 @@
         let texto = `${titulo}\n====================================================================\n\n`;
 
         rutasAProcesar.forEach(rKey => {
-            const info = analizarRuta(rKey);
-            texto += `*** ${info.nombre} (${info.colonias.length} colonias) ***\n`;
-            info.colonias.forEach(col => {
-                texto += `\n  - COLONIA: ${col.nombre}\n`;
-                texto += `    Avenidas perimetrales: ${col.avenidasPerimetro.length ? col.avenidasPerimetro.join(', ') : 'Ninguna'}\n`;
-                if (col.referenciasCruce.length > 0) {
-                    texto += `    Cruces y colindancias:\n`;
-                    col.referenciasCruce.forEach(ref => texto += `      * ${ref.replace(/<[^>]*>/g, '')}\n`);
+            const ruta = analizarRuta(rKey);
+            texto += `*** ${ruta.nombre} (${ruta.colonias.length} colonias: ${nombresDe(ruta.colonias)}) ***\n`;
+            if (!intersecciones) {
+                texto += `\n  ${avisoIntersecciones()}\n`;
+            } else {
+                const plan = planDeRuta(ruta);
+                texto += `${resumenPlan(ruta, plan)} (alcance ${plan.radio} m)\n`;
+                plan.paradas.forEach(p => {
+                    texto += `\n  PARADA ${p.id}: deja la camioneta en ${lugar(p)}\n`;
+                    texto += `    Desde aquí cubres (${p.colonias.length}): ${nombresDe(p.colonias)}\n`;
+                    texto += `    Manda gente a: ${nombresDe(p.enviar)}\n`;
+                    texto += `    Ubicación: https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}\n`;
+                });
+                if (plan.faltantes.length) texto += `\n  Sin parada a ${plan.radio} m: ${nombresDe(plan.faltantes)}\n`;
+                if (plan.alternas.length) {
+                    texto += `\n  Otras opciones con 3 o más colonias:\n`;
+                    plan.alternas.forEach(p => texto += `    * ${lugar(p)}: ${nombresDe(p.colonias)}\n`);
                 }
-            });
+            }
             texto += "\n--------------------------------------------------------------------\n\n";
         });
 
@@ -1389,329 +1521,6 @@
         if (ubicacionMarker) map.panTo(ubicacionMarker.getLatLng());
     }
 
-
-        // ===== Puntos estratégicos del distrito =====
-    const capasPuntos = L.layerGroup().addTo(map);
-    const DIST_LAT = 110540;
-    let resultadosPuntos = null;
-
-    function kxEn(lat) { return 111320 * Math.cos(lat * Math.PI / 180); }
-
-    function distMetros(lng1, lat1, lng2, lat2) {
-        return Math.hypot((lng2 - lng1) * kxEn((lat1 + lat2) / 2), (lat2 - lat1) * DIST_LAT);
-    }
-
-    function nombreColoniaDe(f) {
-        return getCampoColonia(f.properties) || getCveColonia(f.properties) || 'Sin nombre';
-    }
-
-    function esAvenidaFeature(f) {
-        const tipo = getNombreVialidad(f.properties).tipo.toUpperCase();
-        return ['AVENIDA', 'CALZADA', 'EJE', 'VIADUCTO', 'BLVD', 'BOULEVARD'].some(t => tipo.includes(t));
-    }
-
-    // Distancia en metros de un punto al borde de un polígono
-    function distPuntoBorde(lng, lat, feature) {
-        const kx = kxEn(lat);
-        const g = feature.geometry;
-        const anillos = g.type === 'Polygon' ? g.coordinates : g.coordinates.flat();
-        let min = Infinity;
-        anillos.forEach(anillo => {
-            for (let i = 0; i < anillo.length - 1; i++) {
-                const ax = (anillo[i][0] - lng) * kx, ay = (anillo[i][1] - lat) * DIST_LAT;
-                const dx = (anillo[i + 1][0] - lng) * kx - ax, dy = (anillo[i + 1][1] - lat) * DIST_LAT - ay;
-                const len2 = dx * dx + dy * dy;
-                const t = Math.max(0, Math.min(1, len2 ? -(ax * dx + ay * dy) / len2 : 0));
-                min = Math.min(min, Math.hypot(ax + t * dx, ay + t * dy));
-            }
-        });
-        return min;
-    }
-
-    // Índices de las colonias que contienen el punto o quedan a menos de 'radio' metros
-    function coloniasEnPunto(lng, lat, ctx, radio) {
-        const pt = turf.point([lng, lat]);
-        const out = [];
-        ctx.colonias.forEach((f, i) => {
-            const b = ctx.bbs[i], m = 0.0007;
-            if (lng < b[0] - m || lng > b[2] + m || lat < b[1] - m || lat > b[3] + m) return;
-            if (distPuntoBorde(lng, lat, f) <= radio || turf.booleanPointInPolygon(pt, f)) out.push(i);
-        });
-        return out;
-    }
-
-    // Une puntos a menos de 'radio' metros y combina sus colonias y avenidas
-    function agruparPuntos(lista, radio) {
-        const grupos = [];
-        lista.forEach(p => {
-            const g = grupos.find(x => distMetros(x.lng, x.lat, p.lng, p.lat) < radio);
-            if (g) {
-                p.cols.forEach(c => g.cols.add(c));
-                p.avs.forEach(a => g.avs.add(a));
-            } else {
-                grupos.push({ lng: p.lng, lat: p.lat, cols: new Set(p.cols), avs: new Set(p.avs) });
-            }
-        });
-        return grupos.sort((x, y) => y.cols.size - x.cols.size);
-    }
-
-    function calcularPuntosEstrategicos() {
-        const colonias = datos.colonias.features;
-        const ctx = { colonias: colonias, bbs: colonias.map(f => turf.bbox(f)) };
-        const lineasCol = colonias.map(f => turf.polygonToLine(f));
-        const avs = datos.vialidades.features.filter(esAvenidaFeature).map(f => ({
-            f: f, nombre: getNombreVialidad(f.properties).completa, bb: turf.bbox(f)
-        })).filter(a => a.nombre);
-
-        // 1) Intersecciones territoriales: vértices donde se tocan 3 o más colonias (a menos de 4 m)
-        const verts = [];
-        colonias.forEach((f, idx) => {
-            const g = f.geometry;
-            (g.type === 'Polygon' ? g.coordinates : g.coordinates.flat()).forEach(anillo =>
-                anillo.forEach(p => verts.push({ lng: p[0], lat: p[1], c: idx })));
-        });
-        const celda = 0.00015;
-        const rejilla = new Map();
-        verts.forEach((v, i) => {
-            const k = Math.floor(v.lng / celda) + ',' + Math.floor(v.lat / celda);
-            if (!rejilla.has(k)) rejilla.set(k, []);
-            rejilla.get(k).push(i);
-        });
-        const candidatos = [];
-        verts.forEach(v => {
-            const cols = new Set([v.c]);
-            const cx = Math.floor(v.lng / celda), cy = Math.floor(v.lat / celda);
-            for (let dx = -1; dx <= 1; dx++) {
-                for (let dy = -1; dy <= 1; dy++) {
-                    (rejilla.get((cx + dx) + ',' + (cy + dy)) || []).forEach(j => {
-                        const w = verts[j];
-                        if (w.c !== v.c && distMetros(v.lng, v.lat, w.lng, w.lat) <= 4) cols.add(w.c);
-                    });
-                }
-            }
-            if (cols.size >= 3) candidatos.push({ lng: v.lng, lat: v.lat, cols: cols, avs: new Set() });
-        });
-
-        // 2) Cruces viales estratégicos: avenida con avenida, donde tocan 2 o más colonias (a 15 m)
-        const cruces = [];
-        for (let i = 0; i < avs.length; i++) {
-            for (let j = i + 1; j < avs.length; j++) {
-                const a = avs[i], b = avs[j];
-                if (a.nombre === b.nombre || a.bb[2] < b.bb[0] || b.bb[2] < a.bb[0] || a.bb[3] < b.bb[1] || b.bb[3] < a.bb[1]) continue;
-                let pts = [];
-                try { pts = turf.lineIntersect(a.f, b.f).features; } catch (e) {}
-                pts.forEach(p => {
-                    const lng = p.geometry.coordinates[0], lat = p.geometry.coordinates[1];
-                    const cols = coloniasEnPunto(lng, lat, ctx, 15);
-                    if (cols.length >= 2) cruces.push({ lng: lng, lat: lat, cols: new Set(cols), avs: new Set([a.nombre, b.nombre]) });
-                });
-            }
-        }
-
-        // 3) Nodos de conexión: donde una avenida cruza el límite entre dos colonias (a 8 m)
-        const accesos = [];
-        avs.forEach(a => {
-            colonias.forEach((f, ic) => {
-                const bc = ctx.bbs[ic];
-                if (a.bb[2] < bc[0] || bc[2] < a.bb[0] || a.bb[3] < bc[1] || bc[3] < a.bb[1]) return;
-                let pts = [];
-                try { pts = turf.lineIntersect(a.f, lineasCol[ic]).features; } catch (e) {}
-                pts.forEach(p => {
-                    const lng = p.geometry.coordinates[0], lat = p.geometry.coordinates[1];
-                    const cols = coloniasEnPunto(lng, lat, ctx, 8);
-                    if (cols.length >= 2) accesos.push({ lng: lng, lat: lat, cols: new Set(cols), avs: new Set([a.nombre]) });
-                });
-            });
-        });
-
-        return {
-            territoriales: agruparPuntos(candidatos, 25),
-            cruces: agruparPuntos(cruces, 40),
-            nodos: agruparPuntos(accesos, 30)
-        };
-    }
-
-    function pintarPuntos() {
-        capasPuntos.clearLayers();
-        const estilos = {
-            territoriales: { fillColor: '#7e22ce', color: '#ffffff' },
-            cruces: { fillColor: '#111827', color: '#ffffff' },
-            nodos: { fillColor: '#facc15', color: '#111827' }
-        };
-        Object.keys(estilos).forEach(k => {
-            resultadosPuntos[k].forEach(p => {
-                const nombres = [...p.cols].map(i => nombreColoniaDe(datos.colonias.features[i]));
-                const txt = k === 'territoriales' ? 'Intersección territorial: ' + nombres.join(', ')
-                    : k === 'cruces' ? [...p.avs].join(' × ') + ' · ' + nombres.join(', ')
-                    : [...p.avs].join(', ') + ' · entre ' + nombres.join(' y ');
-                L.circleMarker([p.lat, p.lng], Object.assign({ radius: 6, weight: 2, fillOpacity: 1 }, estilos[k]))
-                    .bindTooltip(txt).addTo(capasPuntos);
-            });
-        });
-    }
-
-    function renderPanelPuntos() {
-        const r = resultadosPuntos;
-        const nombres = p => [...p.cols].map(i => nombreColoniaDe(datos.colonias.features[i]));
-        const seccion = (titulo, lista, linea) => `
-            <div class="pp-sec"><strong>${titulo} (${lista.length})</strong>
-            <ul>${lista.slice(0, 60).map(p => `<li onclick="map.setView([${p.lat}, ${p.lng}], 17)">${linea(p)}</li>`).join('')}</ul></div>`;
-        document.getElementById('pp-body').innerHTML =
-            seccion('Intersecciones territoriales', r.territoriales, p => `${nombres(p).length} colonias: ${nombres(p).join(', ')}`) +
-            seccion('Cruces viales estratégicos', r.cruces, p => `${[...p.avs].join(' × ')}: ${nombres(p).join(', ')}`) +
-            seccion('Nodos de conexión', r.nodos, p => `${[...p.avs].join(', ')}: entre ${nombres(p).join(' y ')}`);
-    }
-
-    function cerrarPuntos() {
-        document.getElementById('puntos-panel').hidden = true;
-        capasPuntos.clearLayers();
-        capasCobertura.clearLayers();
-    }
-
-    function toggleAnalisisPuntos() {
-        const panel = document.getElementById('puntos-panel');
-        if (!panel.hidden) { cerrarPuntos(); return; }
-        panel.hidden = false;
-        document.getElementById('pp-titulo').textContent = 'Puntos estratégicos del distrito';
-        if (!datos.colonias || !datos.vialidades) {
-            document.getElementById('pp-body').innerHTML = '<p>Las capas aún no están cargadas.</p>';
-            return;
-        }
-        if (!resultadosPuntos) {
-            document.getElementById('pp-body').innerHTML = '<p>Calculando… puede tardar unos segundos.</p>';
-            setTimeout(() => {
-                try {
-                    resultadosPuntos = calcularPuntosEstrategicos();
-                } catch (e) {
-                    document.getElementById('pp-body').innerHTML = '<p>No se pudo calcular. Revisa la consola del navegador.</p>';
-                    console.error(e);
-                    return;
-                }
-                if (!panel.hidden) { pintarPuntos(); renderPanelPuntos(); }
-            }, 50);
-            return;
-        }
-        pintarPuntos();
-        renderPanelPuntos();
-    }
-
-        // ===== Cobertura por calle: colonias a las que se llega estacionando en cada calle o avenida =====
-    const capasCobertura = L.layerGroup().addTo(map);
-    const RADIO_ALCANCE = 30; // metros
-    let resultadosCobertura = null;
-    let puntosInterseccion = null;
-
-    // Carga los puntos donde se tocan 3 o más colonias (capa exportada desde QGIS), sin duplicados
-    async function cargarPuntosInterseccion() {
-        if (puntosInterseccion !== null) return;
-        puntosInterseccion = [];
-        try {
-            const r = await fetch('capas/valores_intersec_colonias.geojson');
-            if (!r.ok) return;
-            const gj = await r.json();
-            const vistos = new Set();
-            gj.features.forEach(f => {
-                if ((f.properties.colonia_unique || 0) < 3) return;
-                const lng = f.geometry.coordinates[0], lat = f.geometry.coordinates[1];
-                const k = lng.toFixed(5) + ',' + lat.toFixed(5);
-                if (!vistos.has(k)) { vistos.add(k); puntosInterseccion.push({ lng: lng, lat: lat }); }
-            });
-        } catch (e) {}
-    }
-
-    function calcularCobertura() {
-        const colonias = datos.colonias.features;
-        const ctx = { colonias: colonias, bbs: colonias.map(f => turf.bbox(f)) };
-        const grupos = new Map();
-        datos.vialidades.features.forEach(f => {
-            const nombre = getNombreVialidad(f.properties).completa;
-            if (!nombre) return;
-            if (!grupos.has(nombre)) grupos.set(nombre, { nombre: nombre, feats: [], pts: [] });
-            grupos.get(nombre).feats.push(f);
-        });
-
-        const resultados = [];
-        grupos.forEach(g => {
-            // Puntos de referencia sobre la calle: vértices (cada 3) y puntos medios de cada tramo
-            g.feats.forEach(f => {
-                const lineas = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
-                lineas.forEach(l => {
-                    for (let i = 0; i < l.length; i++) {
-                        if (i % 3 === 0) g.pts.push(l[i]);
-                        if (i < l.length - 1) g.pts.push([(l[i][0] + l[i + 1][0]) / 2, (l[i][1] + l[i + 1][1]) / 2]);
-                    }
-                });
-            });
-            if (!g.pts.length) return;
-
-            const cols = new Set();
-            g.pts.forEach(p => coloniasEnPunto(p[0], p[1], ctx, RADIO_ALCANCE).forEach(i => cols.add(i)));
-            if (cols.size < 3) return;
-
-            const bb = [Infinity, Infinity, -Infinity, -Infinity];
-            g.pts.forEach(p => {
-                bb[0] = Math.min(bb[0], p[0]); bb[1] = Math.min(bb[1], p[1]);
-                bb[2] = Math.max(bb[2], p[0]); bb[3] = Math.max(bb[3], p[1]);
-            });
-            const claves = new Set();
-            (puntosInterseccion || []).forEach(q => {
-                if (q.lng < bb[0] - 0.0005 || q.lng > bb[2] + 0.0005 || q.lat < bb[1] - 0.0005 || q.lat > bb[3] + 0.0005) return;
-                if (g.pts.some(p => distMetros(p[0], p[1], q.lng, q.lat) <= RADIO_ALCANCE)) claves.add(q.lng + ',' + q.lat);
-            });
-
-            resultados.push({
-                nombre: g.nombre, cols: cols, triples: claves.size,
-                centro: g.pts[Math.floor(g.pts.length / 2)], feats: g.feats
-            });
-        });
-        return resultados.sort((a, b) => (b.cols.size - a.cols.size) || (b.triples - a.triples));
-    }
-
-    function renderCobertura() {
-        const lista = resultadosCobertura;
-        const nombres = r => [...r.cols].map(i => nombreColoniaDe(datos.colonias.features[i]));
-        const aviso = (puntosInterseccion && puntosInterseccion.length)
-            ? ''
-            : '<p class="pp-nota">No encontré capas/valores_intersec_colonias.geojson. El conteo de puntos de tres colonias sale en cero; las colonias sí se calculan con los polígonos.</p>';
-        document.getElementById('pp-body').innerHTML = aviso +
-            '<div class="pp-sec"><strong>Calles con 3 o más colonias al alcance (' + lista.length + ')</strong><ul>' +
-            lista.slice(0, 100).map((r, i) =>
-                `<li onclick="mostrarCalleCobertura(${i})">${r.nombre}: ${r.cols.size} colonias (${r.triples} puntos de tres colonias)<br>${nombres(r).join(', ')}</li>`
-            ).join('') +
-            '</ul></div>';
-    }
-
-    function mostrarCalleCobertura(i) {
-        const r = resultadosCobertura[i];
-        capasCobertura.clearLayers();
-        L.geoJSON(turf.featureCollection(r.feats), { style: { color: '#facc15', weight: 7, opacity: 0.9 } }).addTo(capasCobertura);
-        map.setView([r.centro[1], r.centro[0]], 16);
-    }
-
-    async function toggleCobertura() {
-        const panel = document.getElementById('puntos-panel');
-        const titulo = document.getElementById('pp-titulo');
-        if (!panel.hidden && titulo.textContent === 'Cobertura por calle') { cerrarPuntos(); return; }
-        cerrarPuntos();
-        panel.hidden = false;
-        titulo.textContent = 'Cobertura por calle';
-        if (!datos.colonias || !datos.vialidades) {
-            document.getElementById('pp-body').innerHTML = '<p>Las capas aún no están cargadas.</p>';
-            return;
-        }
-        document.getElementById('pp-body').innerHTML = '<p>Calculando… puede tardar unos segundos.</p>';
-        await cargarPuntosInterseccion();
-        setTimeout(() => {
-            try {
-                if (!resultadosCobertura) resultadosCobertura = calcularCobertura();
-            } catch (e) {
-                document.getElementById('pp-body').innerHTML = '<p>No se pudo calcular. Revisa la consola del navegador.</p>';
-                console.error(e);
-                return;
-            }
-            if (!panel.hidden && titulo.textContent === 'Cobertura por calle') renderCobertura();
-        }, 50);
-    }
 
     cargarCapas();
 </script>
