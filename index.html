@@ -545,39 +545,11 @@
         return { nombre: nom, tipo, completa };
     }
 
-    // Solo los polígonos se rellenan. Si una capa de ruta viene como líneas, se convierte a polígonos:
-    // con sus propios contornos si están cerrados, o con las colonias del distrito que coinciden.
-    function asegurarPoligonos(rutaGeo) {
-        const esPoligono = f => f.geometry && /Polygon$/.test(f.geometry.type);
-        if (rutaGeo.features.every(esPoligono)) return rutaGeo;
-
-        const cerrada = l => l.length > 3 && Math.abs(l[0][0] - l[l.length - 1][0]) < 1e-6 && Math.abs(l[0][1] - l[l.length - 1][1]) < 1e-6;
-        const features = [];
-        const pendientes = [];
-        rutaGeo.features.forEach(f => {
-            if (esPoligono(f)) { features.push(f); return; }
-            const g = f.geometry;
-            const lineas = !g ? [] : g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
-            if (lineas.length && lineas.every(cerrada)) {
-                features.push({ type: 'Feature', properties: f.properties, geometry: lineas.length === 1
-                    ? { type: 'Polygon', coordinates: lineas }
-                    : { type: 'MultiPolygon', coordinates: lineas.map(l => [l]) } });
-            } else {
-                pendientes.push(f);
-            }
-        });
-
-        const usadas = new Set();
-        pendientes.forEach(f => {
-            const cve = getCveColonia(f.properties).toLowerCase();
-            const nom = getCampoColonia(f.properties).toLowerCase();
-            const iguales = datos.colonias.features.filter(c =>
-                (cve && getCveColonia(c.properties).toLowerCase() === cve) ||
-                (nom && getCampoColonia(c.properties).toLowerCase() === nom));
-            if (!iguales.length) features.push(f); // sin coincidencia se conserva tal cual
-            iguales.forEach(c => { if (!usadas.has(c)) { usadas.add(c); features.push(c); } });
-        });
-        return { type: 'FeatureCollection', features: features };
+    // Todas las rutas se dibujan con los polígonos de la capa de colonias, para que se vean igual.
+    // Del archivo de cada ruta solo se necesitan los nombres o claves de sus colonias.
+    function geometriaDeRuta(rutaKey) {
+        const features = analizarRuta(rutaKey).colonias.flatMap(c => c.features);
+        return features.length ? { type: 'FeatureCollection', features: features } : datos.rutas[rutaKey];
     }
 
     async function cargarCapas() {
@@ -597,7 +569,7 @@
             datos.colonias = resCol;
             datos.vialidades = resVial;
             datos.rutas = { ruta_1: r1, ruta_2: r2, ruta_3: r3, ruta_4: r4, ruta_5: r5 };
-            TODAS_LAS_RUTAS.forEach(k => datos.rutas[k] = asegurarPoligonos(datos.rutas[k]));
+            TODAS_LAS_RUTAS.forEach(k => datos.rutas[k] = geometriaDeRuta(k));
 
             capasLeaflet.distrito = L.geoJSON(resDist, {
                 style: { color: '#1e293b', weight: 2.5, dashArray: '6, 6', fillOpacity: 0 }
