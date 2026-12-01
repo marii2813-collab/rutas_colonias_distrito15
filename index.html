@@ -525,27 +525,43 @@
                 lbl.style.fontSize = size + 'px';
             }
         });
-        separarEtiquetas(el, etiquetas);
+        separarEtiquetas(mapa, el, etiquetas);
     }
 
-    // Recorre un poco las etiquetas que chocan entre sí o con una parada de camioneta
-    function separarEtiquetas(el, etiquetas) {
+    // Polígono de cada etiqueta, para que al separarlas nunca salgan de su colonia
+    const poligonosEtiquetas = new Map();
+    let siguienteIdEtiqueta = 1;
+
+    // Mueve las etiquetas que chocan con otra o con una parada, pero solo dentro de su propia colonia.
+    // Si no hay lugar libre dentro, se queda en la posición que más adentro quede.
+    function separarEtiquetas(mapa, el, etiquetas) {
         const ocupados = [...el.querySelectorAll('.marca-parada b, .marca-parada i')].map(n => n.getBoundingClientRect());
+        const cont = mapa.getContainer().getBoundingClientRect();
         const cruce = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
             Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-        const opciones = [[0, 0]];
-        [0.6, 1, 1.5, 2.1].forEach(f => opciones.push(
-            [0, -18 * f], [0, 18 * f], [-34 * f, 0], [34 * f, 0],
-            [-28 * f, -16 * f], [28 * f, -16 * f], [-28 * f, 16 * f], [28 * f, 16 * f]));
-        // Las de colonias más chicas tienen menos espacio, así que se acomodan primero
+        const dentro = (poligono, x, y) => {
+            if (!poligono) return true;
+            const ll = mapa.containerPointToLatLng([x - cont.left, y - cont.top]);
+            try { return turf.booleanPointInPolygon(turf.point([ll.lng, ll.lat]), poligono); } catch (e) { return true; }
+        };
+        const puntosFuera = (poligono, c) =>
+            [[c.left, c.top], [c.right, c.top], [c.left, c.bottom], [c.right, c.bottom], [(c.left + c.right) / 2, (c.top + c.bottom) / 2]]
+                .filter(([x, y]) => !dentro(poligono, x, y)).length;
+
+        const opciones = [];
+        for (let dx = -36; dx <= 36; dx += 6) for (let dy = -24; dy <= 24; dy += 6) opciones.push([dx, dy]);
+        opciones.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+
+        // Las colonias más chicas tienen menos espacio, así que se acomodan primero
         etiquetas.sort((a, b) => parseFloat(a.dataset.radio) - parseFloat(b.dataset.radio)).forEach(lbl => {
             const r = lbl.getBoundingClientRect();
+            const poligono = poligonosEtiquetas.get(lbl.dataset.fid);
             let mejor = null;
             for (const [dx, dy] of opciones) {
                 const caja = { left: r.left + dx, right: r.right + dx, top: r.top + dy, bottom: r.bottom + dy };
-                const choque = ocupados.reduce((t, o) => t + cruce(caja, o), 0);
-                if (!mejor || choque < mejor.choque) mejor = { dx: dx, dy: dy, caja: caja, choque: choque };
-                if (!choque) break;
+                const costo = puntosFuera(poligono, caja) * 1e6 + ocupados.reduce((t, o) => t + cruce(caja, o), 0);
+                if (!mejor || costo < mejor.costo) mejor = { dx: dx, dy: dy, caja: caja, costo: costo };
+                if (costo === 0) break;
             }
             lbl.style.transform = `translate(calc(-50% + ${mejor.dx}px), calc(-50% + ${mejor.dy}px))`;
             ocupados.push(mejor.caja);
@@ -728,11 +744,13 @@
             if (!nom) return;
             try {
                 const c = puntoInteriorColonia(colFeat);
+                const idEtiqueta = String(siguienteIdEtiqueta++);
+                poligonosEtiquetas.set(idEtiqueta, colFeat);
                 const marker = L.marker([c.lat, c.lng], {
                     interactive: false,
                     icon: L.divIcon({
                         className: 'custom-colonia-div',
-                        html: `<div class="colonia-label-interes" data-radio="${c.radio.toFixed(1)}">${htmlEtiquetaColonia(nom)}</div>`,
+                        html: `<div class="colonia-label-interes" data-fid="${idEtiqueta}" data-radio="${c.radio.toFixed(1)}">${htmlEtiquetaColonia(nom)}</div>`,
                         iconSize: [0, 0],
                         iconAnchor: [0, 0]
                     })
