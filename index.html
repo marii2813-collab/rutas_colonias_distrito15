@@ -304,6 +304,8 @@
         .leyenda-compacta span { display: inline-flex; align-items: center; gap: 5px; }
         .leyenda-compacta i { width: 11px; height: 11px; border-radius: 2px; }
 
+        .ruta-seccion { break-inside: avoid; }
+        .ruta-seccion + .ruta-seccion { margin-top: 24px; }
         .tabla-paradas { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
         .tabla-paradas th, .tabla-paradas td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; vertical-align: top; line-height: 1.35; }
         .tabla-paradas th { background: #f1f5f9; font-size: 0.72rem; text-transform: uppercase; }
@@ -1200,7 +1202,7 @@
                 </div>
             </div>`;
 
-        analisisRutas.forEach(ruta => {
+        const secciones = analisisRutas.map(ruta => {
             let cuerpo;
             if (!intersecciones) {
                 cuerpo = `<div class="nota">${avisoIntersecciones()}</div>`;
@@ -1217,11 +1219,16 @@
                     `</table>` +
                     (plan.faltantes.length ? `<div class="nota"><b>Sin esquina en la capa que las toque:</b> ${nombresDe(plan.faltantes)}</div>` : '');
             }
-            container.innerHTML += `<div class="print-page">
+            return `<section class="ruta-seccion">
                 <div class="page-header-bar"><h2>${ruta.nombre} — Paradas de camioneta</h2><span class="page-meta">Distrito 15</span></div>
                 ${cuerpo}
-            </div>`;
+            </section>`;
         });
+
+        // Dos rutas por hoja
+        for (let i = 0; i < secciones.length; i += 2) {
+            container.innerHTML += `<div class="print-page">${secciones.slice(i, i + 2).join('')}</div>`;
+        }
 
         modal.classList.add('open');
         renderizarMapaEnVistaPrevia(seleccion, todasLasColonias, featuresInteres);
