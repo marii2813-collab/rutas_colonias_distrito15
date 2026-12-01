@@ -190,7 +190,6 @@
         .nota { background: #fffbeb; border-left: 3px solid #d97706; padding: 7px 9px; border-radius: 0 6px 6px 0; font-size: 0.78rem; color: #78350f; margin-top: 8px; line-height: 1.4; }
         details.alternas { margin-top: 8px; font-size: 0.78rem; }
         details.alternas summary { cursor: pointer; font-weight: 700; color: #1d4ed8; }
-        input[type="file"] { width: 100%; font-size: 0.78rem; }
         .marca-parada { background: transparent !important; border: none !important; }
         .marca-parada span {
             display: inline-block; transform: translate(-50%, -50%); white-space: nowrap;
@@ -288,12 +287,6 @@
         .page-header-bar h2 { font-size: 1.12rem; font-weight: 700; color: #0f172a; }
         .page-meta { font-size: 0.78rem; color: #64748b; }
 
-        .map-sheet-grid {
-            display: grid;
-            grid-template-columns: 1fr 220px;
-            gap: 14px;
-            align-items: stretch;
-        }
         #print-map-canvas {
             width: 100%;
             height: 620px;
@@ -301,35 +294,29 @@
             border: 1px solid #cbd5e1;
         }
         #print-map-canvas .leaflet-tile-pane { opacity: 0.9; }
-        .sheet-legend-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 12px;
-        }
-        .sheet-legend-box h3 {
-            font-size: 0.78rem; text-transform: uppercase; color: #334155;
-            margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;
-        }
+        .leyenda-compacta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 6px; font-size: 0.74rem; font-weight: 600; color: #1e293b; }
+        .leyenda-compacta span { display: inline-flex; align-items: center; gap: 5px; }
+        .leyenda-compacta i { width: 11px; height: 11px; border-radius: 2px; }
 
         .tabla-paradas { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
         .tabla-paradas th, .tabla-paradas td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; vertical-align: top; line-height: 1.35; }
         .tabla-paradas th { background: #f1f5f9; font-size: 0.72rem; text-transform: uppercase; }
         .tabla-paradas tr { break-inside: avoid; }
-        .tabla-paradas .firma { width: 24%; }
 
         @media print {
+            @page { size: landscape; margin: 8mm; }
+            body { display: block; height: auto; overflow: visible; }
             body > *:not(#preview-modal) { display: none !important; }
             #preview-modal { position: static; display: block !important; background: none; padding: 0; }
             .preview-window { height: auto; max-width: 100%; box-shadow: none; background: white; }
             .preview-topbar { display: none !important; }
             .preview-scroll { overflow: visible; padding: 0; }
             .print-page {
-                box-shadow: none; border: none; max-width: 100%; width: 100%;
-                margin: 0; padding: 10px 14px; page-break-after: always;
+                box-shadow: none; border: none; max-width: 960px; width: 100%;
+                margin: 0 auto; padding: 0 24px; page-break-after: always;
             }
             .print-page:last-child { page-break-after: auto; }
-            .sheet-legend-box, .nota, .num, .tag-comp, .marca-parada span, .tabla-paradas th, .colonia-label-interes {
+            .leyenda-compacta i, .nota, .num, .tag-comp, .marca-parada span, .tabla-paradas th, .colonia-label-interes {
                 -webkit-print-color-adjust: exact; print-color-adjust: exact;
             }
         }
@@ -365,8 +352,6 @@
                 <option value="150">Caminando hasta 150 m</option>
                 <option value="300">Caminando hasta 300 m</option>
             </select>
-            <label for="archivo-intersec" style="margin-top:10px;">Capa de intersecciones (.geojson):</label>
-            <input type="file" id="archivo-intersec" accept=".geojson,.json" onchange="cargarArchivoIntersecciones(this)">
             <div class="btn-group">
                 <button class="btn btn-preview" onclick="abrirVistaPreviaReporte()">📄 Mapa + Reporte</button>
                 <button class="btn btn-txt" onclick="descargarReporteTXT()">⬇ Descargar (.txt)</button>
@@ -459,7 +444,7 @@
         attribution: '&copy; OpenStreetMap'
     }).addTo(map);
 
-    // Si tu capa nueva tiene otro nombre, cámbialo aquí (o cárgala con el botón del panel)
+    // Si tu capa nueva tiene otro nombre, cámbialo aquí
     const ARCHIVO_INTERSECCIONES = 'capas/valores_intersec_colonias.geojson';
 
     const datos = {
@@ -895,20 +880,6 @@
         } catch (e) { errorIntersecciones = e.message; }
     }
 
-    async function cargarArchivoIntersecciones(input) {
-        const archivo = input.files[0];
-        if (!archivo) return;
-        try {
-            intersecciones = leerIntersecciones(JSON.parse(await archivo.text()));
-            errorIntersecciones = '';
-        } catch (e) {
-            intersecciones = null;
-            errorIntersecciones = e.message;
-        }
-        cachePlanes.clear();
-        actualizarVistaRuta();
-    }
-
     // Índice de tramos de calle por celdas, para saber en qué calle queda cada punto
     const CELDA = 0.002;
     function construirIndiceCalles() {
@@ -1077,7 +1048,7 @@
     function avisoIntersecciones() {
         return errorIntersecciones
             ? 'No se pudo leer la capa de intersecciones: ' + errorIntersecciones
-            : 'Falta la capa de intersecciones. Cárgala con el botón "Capa de intersecciones" de este panel.';
+            : `Falta la capa de intersecciones. Verifica que exista el archivo ${ARCHIVO_INTERSECCIONES}.`;
     }
 
     function iconoParada(p, color) {
@@ -1184,13 +1155,11 @@
                     <h2>${tituloReporte}</h2>
                     <span class="page-meta">${todasLasColonias.length} colonias · Generado ${fechaStr}</span>
                 </div>
-                <div class="map-sheet-grid">
-                    <div id="print-map-canvas"></div>
-                    <div class="sheet-legend-box">
-                        <h3>Leyenda</h3>
-                        ${construirSimbologia(seleccion, todasLasColonias, true)}
-                        <div class="legend-row">🚚 Parada de camioneta (ruta.número)</div>
-                    </div>
+                <div id="print-map-canvas"></div>
+                <div class="leyenda-compacta">
+                    ${analisisRutas.map(r => `<span><i style="background:${r.color};"></i>Ruta ${r.numero}</span>`).join('')}
+                    <span><i class="legend-sw-interes"></i>Colonia de interés</span>
+                    <span>🚚 Parada (ruta.número)</span>
                 </div>
             </div>`;
 
@@ -1202,13 +1171,12 @@
                 const plan = planDeRuta(ruta);
                 cuerpo = `<p class="vial-row"><strong>${resumenPlan(ruta, plan)}</strong> · alcance ${plan.radio} m</p>
                     <table class="tabla-paradas">
-                        <tr><th>Parada</th><th>Dejar camioneta en</th><th>Colonias que se cubren</th><th>Manda gente a</th><th class="firma">Volanteros asignados</th></tr>` +
+                        <tr><th>Parada</th><th>Dejar camioneta en</th><th>Colonias que se cubren</th><th>Manda gente a</th></tr>` +
                     plan.paradas.map(p => `<tr>
                         <td><span class="num" style="background:${ruta.color};">${p.id}</span></td>
                         <td><b>${lugar(p)}</b></td>
                         <td>${nombresDe(p.colonias)}</td>
-                        <td>${nombresDe(p.enviar)}</td>
-                        <td></td></tr>`).join('') +
+                        <td>${nombresDe(p.enviar)}</td></tr>`).join('') +
                     `</table>` +
                     (plan.faltantes.length ? `<div class="nota"><b>Sin parada a ${plan.radio} m:</b> ${nombresDe(plan.faltantes)}</div>` : '');
             }
