@@ -191,11 +191,18 @@
         details.alternas { margin-top: 8px; font-size: 0.78rem; }
         details.alternas summary { cursor: pointer; font-weight: 700; color: #1d4ed8; }
         .marca-parada { background: transparent !important; border: none !important; }
-        .marca-parada span {
-            display: inline-block; transform: translate(-50%, -50%); white-space: nowrap;
-            color: #fff; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-            border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,0.45);
+        /* Punto exacto en la esquina y número pequeño separado, para no taparla */
+        .marca-parada .pin { position: relative; width: 0; height: 0; }
+        .marca-parada i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--c); border: 1.5px solid #0f172a; }
+        .marca-parada .pin::before { content: ''; position: absolute; left: -0.5px; bottom: 4px; width: 1px; height: 9px; background: #0f172a; }
+        .marca-parada b {
+            position: absolute; left: 0; bottom: 13px; transform: translateX(-50%); white-space: nowrap;
+            font-size: 9px; line-height: 1; padding: 2px 4px; border-radius: 4px;
+            background: var(--c); color: #fff; border: 1px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.45);
         }
+        .marca-parada .abajo::before { bottom: auto; top: 4px; }
+        .marca-parada .abajo b { bottom: auto; top: 13px; }
+        .leyenda-compacta .punto-parada { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #0f172a; background: #fff; }
         .ubicacion-estado {
             position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
             z-index: 1000; width: min(440px, calc(100% - 40px));
@@ -316,7 +323,7 @@
                 margin: 0 auto; padding: 0 24px; page-break-after: always;
             }
             .print-page:last-child { page-break-after: auto; }
-            .leyenda-compacta i, .nota, .num, .tag-comp, .marca-parada span, .tabla-paradas th, .colonia-label-interes {
+            .leyenda-compacta i, .nota, .num, .tag-comp, .marca-parada i, .marca-parada b, .marca-parada .pin::before, .tabla-paradas th, .colonia-label-interes {
                 -webkit-print-color-adjust: exact; print-color-adjust: exact;
             }
         }
@@ -1051,8 +1058,8 @@
             : `Falta la capa de intersecciones. Verifica que exista el archivo ${ARCHIVO_INTERSECCIONES}.`;
     }
 
-    function iconoParada(p, color) {
-        return L.divIcon({ className: 'marca-parada', html: `<span style="background:${color};">🚚 ${p.id}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] });
+    function iconoParada(p, color, abajo) {
+        return L.divIcon({ className: 'marca-parada', html: `<div class="pin${abajo ? ' abajo' : ''}" style="--c:${color};"><i></i><b>${p.id}</b></div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
     }
 
     const guiaParada = L.layerGroup().addTo(map);
@@ -1061,8 +1068,12 @@
         grupo.clearLayers();
         guiaParada.clearLayers();
         if (!intersecciones) return;
+        const puestas = [];
         analisis.forEach(ruta => planDeRuta(ruta).paradas.forEach(p => {
-            L.marker([p.lat, p.lng], { icon: iconoParada(p, ruta.color), zIndexOffset: 1000 })
+            // Si hay otra parada muy cerca, el número va debajo del punto para que no se encimen
+            const abajo = puestas.some(q => !q.abajo && Math.hypot((q.lng - p.lng) * kxEn(p.lat), (q.lat - p.lat) * DIST_LAT) < 250);
+            puestas.push({ lng: p.lng, lat: p.lat, abajo: abajo });
+            L.marker([p.lat, p.lng], { icon: iconoParada(p, ruta.color, abajo), zIndexOffset: 1000 })
                 .bindPopup(`<b>Parada ${p.id}</b><br>Deja la camioneta en <b>${lugar(p)}</b><br>Desde aquí cubres: ${nombresDe(p.colonias)}`)
                 .addTo(grupo);
         }));
@@ -1080,7 +1091,7 @@
             L.polyline([[p.lat, p.lng], [c.lat, c.lng]], { color: '#0f172a', weight: 2.5, dashArray: '5, 7', interactive: false }).addTo(guiaParada);
             bounds.extend([c.lat, c.lng]);
         });
-        L.circleMarker([p.lat, p.lng], { radius: 17, color: '#0f172a', weight: 3, fillOpacity: 0, interactive: false }).addTo(guiaParada);
+        L.circleMarker([p.lat, p.lng], { radius: 11, color: '#0f172a', weight: 3, fillOpacity: 0, interactive: false }).addTo(guiaParada);
         map.fitBounds(bounds, { padding: [60, 60], maxZoom: 17 });
     }
 
@@ -1159,7 +1170,7 @@
                 <div class="leyenda-compacta">
                     ${analisisRutas.map(r => `<span><i style="background:${r.color};"></i>Ruta ${r.numero}</span>`).join('')}
                     <span><i class="legend-sw-interes"></i>Colonia de interés</span>
-                    <span>🚚 Parada (ruta.número)</span>
+                    <span><i class="punto-parada"></i>Parada de camioneta (ruta.número)</span>
                 </div>
             </div>`;
 
