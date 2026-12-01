@@ -340,17 +340,12 @@
         <div class="control-panel">
             <label for="select-ruta">Selecciona Vista / Reporte:</label>
             <select id="select-ruta" onchange="actualizarVistaRuta()">
-                <option value="todas">Reporte General (4 Rutas — 20 Colonias)</option>
+                <option value="todas">Reporte General (5 Rutas)</option>
                 <option value="ruta_1">Reporte — Ruta 1</option>
                 <option value="ruta_2">Reporte — Ruta 2</option>
                 <option value="ruta_3">Reporte — Ruta 3</option>
                 <option value="ruta_4">Reporte — Ruta 4</option>
-            </select>
-            <label for="select-alcance" style="margin-top:10px;">Alcance a pie desde la camioneta:</label>
-            <select id="select-alcance" onchange="actualizarVistaRuta()">
-                <option value="30">En la esquina (colonias a 30 m)</option>
-                <option value="150">Caminando hasta 150 m</option>
-                <option value="300">Caminando hasta 300 m</option>
+                <option value="ruta_5">Reporte — Ruta 5</option>
             </select>
             <div class="btn-group">
                 <button class="btn btn-preview" onclick="abrirVistaPreviaReporte()">📄 Mapa + Reporte</button>
@@ -400,6 +395,10 @@
         <label class="layer-toggle">
             <span class="layer-info"><span class="swatch" style="background: #f59e0b;"></span> Ruta 4</span>
             <input type="checkbox" checked onchange="toggleCapa('ruta_4', this.checked)">
+        </label>
+        <label class="layer-toggle">
+            <span class="layer-info"><span class="swatch" style="background: #8b5cf6;"></span> Ruta 5</span>
+            <input type="checkbox" checked onchange="toggleCapa('ruta_5', this.checked)">
         </label>
     </div>
 </div>
@@ -461,17 +460,21 @@
         ruta_1: null,
         ruta_2: null,
         ruta_3: null,
-        ruta_4: null
+        ruta_4: null,
+        ruta_5: null
     };
 
     let etiquetasInteresLayerGroup = L.layerGroup().addTo(map);
     let printMapInstance = null;
 
+    const TODAS_LAS_RUTAS = ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4', 'ruta_5'];
+
     const coloresRutas = {
         ruta_1: '#ef4444',
         ruta_2: '#3b82f6',
         ruta_3: '#10b981',
-        ruta_4: '#f59e0b'
+        ruta_4: '#f59e0b',
+        ruta_5: '#8b5cf6'
     };
 
     // Tamaño de las etiquetas según el zoom de cada mapa (vista principal e impresa son independientes)
@@ -544,20 +547,21 @@
 
     async function cargarCapas() {
         try {
-            const [resDist, resCol, resVial, r1, r2, r3, r4] = await Promise.all([
+            const [resDist, resCol, resVial, r1, r2, r3, r4, r5] = await Promise.all([
                 fetch('capas/distrito_15.geojson').then(r => r.json()),
                 fetch('capas/colonias_distrito_15.geojson').then(r => r.json()),
                 fetch('capas/vialidades_distrito_15.geojson').then(r => r.json()),
                 fetch('capas/ruta_1.geojson').then(r => r.json()),
                 fetch('capas/ruta_2.geojson').then(r => r.json()),
                 fetch('capas/ruta_3.geojson').then(r => r.json()),
-                fetch('capas/ruta_4.geojson').then(r => r.json())
+                fetch('capas/ruta_4.geojson').then(r => r.json()),
+                fetch('capas/ruta_5.geojson').then(r => r.json())
             ]);
 
             datos.distrito = resDist;
             datos.colonias = resCol;
             datos.vialidades = resVial;
-            datos.rutas = { ruta_1: r1, ruta_2: r2, ruta_3: r3, ruta_4: r4 };
+            datos.rutas = { ruta_1: r1, ruta_2: r2, ruta_3: r3, ruta_4: r4, ruta_5: r5 };
 
             capasLeaflet.distrito = L.geoJSON(resDist, {
                 style: { color: '#1e293b', weight: 2.5, dashArray: '6, 6', fillOpacity: 0 }
@@ -713,7 +717,7 @@
 
     // Simbología única: la usan el mapa flotante y la hoja impresa
     function construirSimbologia(seleccion, coloniasActivas, conListado) {
-        const rutas = seleccion === 'todas' ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'] : [seleccion];
+        const rutas = seleccion === 'todas' ? TODAS_LAS_RUTAS : [seleccion];
         let html = '';
 
         rutas.forEach(key => {
@@ -746,7 +750,7 @@
         const seleccion = document.getElementById('select-ruta').value;
         if (!datos.colonias || !Object.keys(datos.rutas).length) return;
 
-        const rutasKeys = seleccion === 'todas' ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'] : [seleccion];
+        const rutasKeys = seleccion === 'todas' ? TODAS_LAS_RUTAS : [seleccion];
         const analisis = rutasKeys.map(k => analizarRuta(k));
         const coloniasActivas = analisis.flatMap(r => r.colonias);
         const featuresInteres = coloniasActivas.map(c => c.feature).filter(Boolean);
@@ -840,6 +844,7 @@
 
     // ===== Paradas de camioneta =====
     const MINIMO_COLONIAS = 3;
+    const ALCANCE_ESQUINA = 30; // metros desde la camioneta hasta el borde de la colonia
     const DIST_LAT = 110540;
     let intersecciones = null;   // [{lng, lat}]
     let errorIntersecciones = '';
@@ -959,57 +964,44 @@
 
     const contarBits = m => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
 
-    // Menor número de paradas que cubre la mayor cantidad posible de colonias de la ruta.
-    // En empate: menos paradas de menos de 3 colonias, más colonias por parada y puntos más precisos.
+    // Primero la esquina donde se juntan más colonias de la ruta; después, las que suman más colonias pendientes.
+    // En empate: la que toca más colonias en total y la más pegada al punto de la capa.
     function elegirParadas(candidatas) {
-        const mejor = new Map([[0, { costo: [0, 0, 0, 0], lista: [] }]]);
-        const menor = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
-        // Por cada combinación de colonias basta la mejor candidata
-        const porMascara = new Map();
-        candidatas.forEach(c => {
-            const o = porMascara.get(c.mascara);
-            if (!o || c.desvio < o.desvio) porMascara.set(c.mascara, c);
-        });
-        const unicas = [...porMascara.values()];
-        const pendientes = [0];
-        // Una máscara solo crece, así que se procesan en orden ascendente
-        while (pendientes.length) {
-            pendientes.sort((a, b) => a - b);
-            const m = pendientes.shift();
-            const base = mejor.get(m);
-            unicas.forEach(c => {
-                const nueva = m | c.mascara;
-                if (nueva === m) return;
-                const n = contarBits(c.mascara);
-                const costo = [base.costo[0] + 1, base.costo[1] + (n < MINIMO_COLONIAS ? 1 : 0), base.costo[2] - n, base.costo[3] + c.desvio];
-                const previo = mejor.get(nueva);
-                if (!previo) pendientes.push(nueva);
-                if (!previo || menor(costo, previo.costo)) mejor.set(nueva, { costo: costo, lista: base.lista.concat(c) });
+        const elegidas = [];
+        let cubiertas = 0;
+        while (true) {
+            let mejor = null, valor = null;
+            candidatas.forEach(c => {
+                const nuevas = contarBits(c.mascara & ~cubiertas);
+                if (!nuevas) return;
+                const v = [nuevas, c.colonias.length, -c.desvio];
+                const i = valor ? v.findIndex((x, k) => x !== valor[k]) : 0;
+                if (!valor || (i >= 0 && v[i] > valor[i])) { mejor = c; valor = v; }
             });
+            if (!mejor) return elegidas;
+            elegidas.push(mejor);
+            cubiertas |= mejor.mascara;
         }
-        let mascaraFinal = 0;
-        mejor.forEach((v, m) => { if (contarBits(m) > contarBits(mascaraFinal)) mascaraFinal = m; });
-        return mejor.get(mascaraFinal).lista;
     }
 
     function planDeRuta(ruta) {
-        const radio = Number(document.getElementById('select-alcance').value);
-        const clave = ruta.key + '|' + radio;
+        const clave = ruta.key;
         if (cachePlanes.has(clave)) return cachePlanes.get(clave);
 
         const candidatas = [];
         (intersecciones || []).forEach(p => {
-            let mascara = 0;
-            ruta.colonias.forEach((col, i) => { if (alcanzaColonia(p, col, radio)) mascara |= (1 << i); });
-            if (!mascara) return;
-            const calles = callesCercanas(p, 60);
+            const calles = callesCercanas(p, ALCANCE_ESQUINA);
             if (!calles.length) return; // sin calle con nombre no hay dónde dejar la camioneta
-            const esquina = calles.filter(c => c.d <= Math.max(15, calles[0].d + 5)).slice(0, 3)
+            // La cobertura se mide desde donde queda la camioneta, sobre la calle más cercana
+            const sitio = calles[0];
+            let mascara = 0;
+            ruta.colonias.forEach((col, i) => { if (alcanzaColonia(sitio, col, ALCANCE_ESQUINA)) mascara |= (1 << i); });
+            if (!mascara) return;
+            const esquina = calles.filter(c => c.d <= Math.max(15, sitio.d + 5)).slice(0, 3)
                 .sort((a, b) => b.principal - a.principal);
-            const sitio = esquina[0];
             candidatas.push({
                 lng: sitio.lng, lat: sitio.lat, mascara: mascara,
-                desvio: Math.round(calles[0].d),
+                desvio: Math.round(sitio.d),
                 calles: esquina.map(c => c.nombre),
                 colonias: ruta.colonias.filter((c, i) => mascara & (1 << i))
             });
@@ -1035,7 +1027,7 @@
                 if (!usadas.has(k) && alternas.length < 8) { usadas.add(k); alternas.push(c); }
             });
 
-        const plan = { radio: radio, paradas: paradas, alternas: alternas, faltantes: ruta.colonias.filter(c => !cubiertas.has(c)) };
+        const plan = { paradas: paradas, alternas: alternas, faltantes: ruta.colonias.filter(c => !cubiertas.has(c)) };
         cachePlanes.set(clave, plan);
         return plan;
     }
@@ -1087,7 +1079,7 @@
     function generarReporteLateral() {
         const seleccion = document.getElementById('select-ruta').value;
         const contenedor = document.getElementById('contenedor-reporte');
-        const rutas = (seleccion === 'todas' ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'] : [seleccion]).map(analizarRuta);
+        const rutas = (seleccion === 'todas' ? TODAS_LAS_RUTAS : [seleccion]).map(analizarRuta);
         const total = rutas.reduce((acc, r) => acc + r.colonias.length, 0);
 
         let html = `<div class="exec-summary">
@@ -1117,7 +1109,7 @@
                 </div>`;
             });
             if (plan.faltantes.length) {
-                html += `<div class="nota"><b>Sin parada a ${plan.radio} m:</b> ${nombresDe(plan.faltantes)}. Prueba con un alcance mayor.</div>`;
+                html += `<div class="nota"><b>Sin esquina en la capa que las toque:</b> ${nombresDe(plan.faltantes)}</div>`;
             }
             if (plan.alternas.length) {
                 html += `<details class="alternas"><summary>Otras opciones con 3 o más colonias (${plan.alternas.length})</summary>` +
@@ -1136,12 +1128,12 @@
         const container = document.getElementById('preview-pages-container');
         const topTitle = document.getElementById('preview-top-title');
 
-        const analisisRutas = (seleccion === 'todas' ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4'] : [seleccion]).map(analizarRuta);
+        const analisisRutas = (seleccion === 'todas' ? TODAS_LAS_RUTAS : [seleccion]).map(analizarRuta);
         const todasLasColonias = analisisRutas.flatMap(r => r.colonias);
         const featuresInteres = todasLasColonias.map(c => c.feature);
 
         const tituloReporte = seleccion === 'todas'
-            ? 'Vista general — Distrito 15 (4 Rutas)'
+            ? 'Vista general — Distrito 15 (5 Rutas)'
             : `Vista de ruta — ${analisisRutas[0].nombre} (Distrito 15)`;
 
         const fechaStr = new Date().toLocaleDateString('es-MX', {
@@ -1169,7 +1161,7 @@
                 cuerpo = `<div class="nota">${avisoIntersecciones()}</div>`;
             } else {
                 const plan = planDeRuta(ruta);
-                cuerpo = `<p class="vial-row"><strong>${resumenPlan(ruta, plan)}</strong> · alcance ${plan.radio} m</p>
+                cuerpo = `<p class="vial-row"><strong>${resumenPlan(ruta, plan)}</strong></p>
                     <table class="tabla-paradas">
                         <tr><th>Parada</th><th>Dejar camioneta en</th><th>Colonias que se cubren</th><th>Manda gente a</th></tr>` +
                     plan.paradas.map(p => `<tr>
@@ -1178,7 +1170,7 @@
                         <td>${nombresDe(p.colonias)}</td>
                         <td>${nombresDe(p.enviar)}</td></tr>`).join('') +
                     `</table>` +
-                    (plan.faltantes.length ? `<div class="nota"><b>Sin parada a ${plan.radio} m:</b> ${nombresDe(plan.faltantes)}</div>` : '');
+                    (plan.faltantes.length ? `<div class="nota"><b>Sin esquina en la capa que las toque:</b> ${nombresDe(plan.faltantes)}</div>` : '');
             }
             container.innerHTML += `<div class="print-page">
                 <div class="page-header-bar"><h2>${ruta.nombre} — Paradas de camioneta</h2><span class="page-meta">Distrito 15</span></div>
@@ -1263,7 +1255,7 @@
         if (!datos.colonias) return;
         const seleccion = document.getElementById('select-ruta').value;
         const rutasAProcesar = seleccion === 'todas'
-            ? ['ruta_1', 'ruta_2', 'ruta_3', 'ruta_4']
+            ? TODAS_LAS_RUTAS
             : [seleccion];
 
         const titulo = seleccion === 'todas'
@@ -1279,14 +1271,14 @@
                 texto += `\n  ${avisoIntersecciones()}\n`;
             } else {
                 const plan = planDeRuta(ruta);
-                texto += `${resumenPlan(ruta, plan)} (alcance ${plan.radio} m)\n`;
+                texto += `${resumenPlan(ruta, plan)}\n`;
                 plan.paradas.forEach(p => {
                     texto += `\n  PARADA ${p.id}: deja la camioneta en ${lugar(p)}\n`;
                     texto += `    Desde aquí cubres (${p.colonias.length}): ${nombresDe(p.colonias)}\n`;
                     texto += `    Manda gente a: ${nombresDe(p.enviar)}\n`;
                     texto += `    Ubicación: https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}\n`;
                 });
-                if (plan.faltantes.length) texto += `\n  Sin parada a ${plan.radio} m: ${nombresDe(plan.faltantes)}\n`;
+                if (plan.faltantes.length) texto += `\n  Sin esquina en la capa que las toque: ${nombresDe(plan.faltantes)}\n`;
                 if (plan.alternas.length) {
                     texto += `\n  Otras opciones con 3 o más colonias:\n`;
                     plan.alternas.forEach(p => texto += `    * ${lugar(p)}: ${nombresDe(p.colonias)}\n`);
