@@ -1066,6 +1066,28 @@
         }
     }
 
+// Ajuste manual: la parada 3.2 se mueve a la intersección de INPI, Infonavit y Picos Sección 2, y se quita la 3.3
+    const AJUSTES_PARADAS = [
+        { ruta: 3, mover: 2, quitar: 3, colonias: [/INPI/, /INFONAVIT/, /PICOS.*2/] }
+    ];
+
+    function aplicarAjusteManual(ruta, candidatas, paradas) {
+        AJUSTES_PARADAS.filter(a => String(a.ruta) === String(ruta.numero)).forEach(a => {
+            const cols = ruta.colonias.filter(c => a.colonias.some(re => re.test(String(c.nombre).toUpperCase())));
+            if (cols.length < 2) return;
+            const mejor = candidatas
+                .map(c => ({ c: c, n: cols.filter(col => c.colonias.includes(col)).length }))
+                .filter(x => x.n >= 2)
+                .sort((x, y) => y.n - x.n || y.c.colonias.length - x.c.colonias.length || x.c.desvio - y.c.desvio)[0];
+            if (!mejor) return;
+            const iMover = paradas.findIndex(p => p.id === `${a.ruta}.${a.mover}`);
+            if (iMover < 0) return;
+            paradas[iMover] = Object.assign({}, mejor.c, { id: `${a.ruta}.${a.mover}`, enviar: [] });
+            const iQuitar = paradas.findIndex(p => p.id === `${a.ruta}.${a.quitar}`);
+            if (iQuitar >= 0) paradas.splice(iQuitar, 1);
+        });
+    }
+
     function planDeRuta(ruta) {
         const clave = ruta.key;
         if (cachePlanes.has(clave)) return cachePlanes.get(clave);
@@ -1093,11 +1115,14 @@
             .sort((a, b) => b.colonias.length - a.colonias.length || b.lat - a.lat)
             .map((c, i) => Object.assign({}, c, { id: `${ruta.numero}.${i + 1}`, enviar: [] }));
 
+        aplicarAjusteManual(ruta, candidatas, paradas);
+
         // Cada colonia se asigna a una sola parada para no mandar dos veces a la gente
         const cubiertas = new Set();
         paradas.forEach(p => p.colonias.forEach(col => {
             if (!cubiertas.has(col)) { cubiertas.add(col); p.enviar.push(col); }
         }));
+        for (let i = paradas.length - 1; i >= 0; i--) if (!paradas[i].enviar.length) paradas.splice(i, 1);
 
         // Otras opciones de 3 o más colonias, por si no hay lugar para estacionarse
         const usadas = new Set(paradas.map(p => p.calles.join('|') + p.mascara));
@@ -1141,7 +1166,7 @@
             const abajo = puestas.some(q => !q.abajo && Math.hypot((q.lng - p.lng) * kxEn(p.lat), (q.lat - p.lat) * DIST_LAT) < 250);
             puestas.push({ lng: p.lng, lat: p.lat, abajo: abajo });
             L.marker([p.lat, p.lng], { icon: iconoParada(p, ruta.color, abajo), zIndexOffset: 1000 })
-                .bindPopup(`<b>Parada ${p.id}</b><br>Deja la camioneta en <b>${lugar(p)}</b><br>Desde aquí cubres: ${nombresDe(p.colonias)}`)
+                .bindPopup(`<b>Parada ${p.id}</b><br>Deja la camioneta en <b>${lugar(p)}</b><br>Cubre: ${nombresDe(p.enviar)}`)
                 .addTo(grupo);
         }));
     }
@@ -1153,7 +1178,7 @@
         const p = (esAlterna ? plan.alternas : plan.paradas)[indice];
         guiaParada.clearLayers();
         const bounds = L.latLngBounds([[p.lat, p.lng]]);
-        p.colonias.forEach(col => {
+        p.enviar.forEach(col => {
             const c = puntoInteriorColonia(col.feature);
             L.polyline([[p.lat, p.lng], [c.lat, c.lng]], { color: '#0f172a', weight: 2.5, dashArray: '5, 7', interactive: false }).addTo(guiaParada);
             bounds.extend([c.lat, c.lng]);
@@ -1189,9 +1214,8 @@
             plan.paradas.forEach((p, i) => {
                 html += `<div class="parada" onclick="verParada('${ruta.key}', ${i}, false)">
                     <h4><span class="num" style="background:${ruta.color};">${p.id}</span> Deja la camioneta en ${lugar(p)}</h4>
-                    <div>Desde aquí cubres <b>${p.colonias.length}</b>: ${nombresDe(p.colonias)}</div>
-                    <div><strong>Manda gente a:</strong> ${nombresDe(p.enviar)}</div>
-                    ${p.colonias.length < MINIMO_COLONIAS ? '<span class="tag-comp">Complemento: menos de 3 colonias</span>' : ''}
+                    <div>Cubre <b>${p.enviar.length}</b>: ${nombresDe(p.enviar)}</div>
+                    ${p.enviar.length < MINIMO_COLONIAS ? '<span class="tag-comp">Complemento: menos de 3 colonias</span>' : ''}
                 </div>`;
             });
             if (plan.faltantes.length) {
@@ -1249,11 +1273,10 @@
                 const plan = planDeRuta(ruta);
                 cuerpo = `<p class="vial-row"><strong>${resumenPlan(ruta, plan)}</strong></p>
                     <table class="tabla-paradas">
-                        <tr><th>Parada</th><th>Dejar camioneta en</th><th>Colonias que se cubren</th><th>Manda gente a</th></tr>` +
+                        <tr><th>Parada</th><th>Dejar camioneta en</th><th>Colonias que cubre</th></tr>` +
                     plan.paradas.map(p => `<tr>
                         <td><span class="num" style="background:${ruta.color};">${p.id}</span></td>
                         <td><b>${lugar(p)}</b></td>
-                        <td>${nombresDe(p.colonias)}</td>
                         <td>${nombresDe(p.enviar)}</td></tr>`).join('') +
                     `</table>` +
                     (plan.faltantes.length ? `<div class="nota"><b>Sin esquina en la capa que las toque:</b> ${nombresDe(plan.faltantes)}</div>` : '');
@@ -1366,8 +1389,7 @@
                 texto += `${resumenPlan(ruta, plan)}\n`;
                 plan.paradas.forEach(p => {
                     texto += `\n  PARADA ${p.id}: deja la camioneta en ${lugar(p)}\n`;
-                    texto += `    Desde aquí cubres (${p.colonias.length}): ${nombresDe(p.colonias)}\n`;
-                    texto += `    Manda gente a: ${nombresDe(p.enviar)}\n`;
+                    texto += `    Cubre (${p.enviar.length}): ${nombresDe(p.enviar)}\n`;
                     texto += `    Ubicación: https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}\n`;
                 });
                 if (plan.faltantes.length) texto += `\n  Sin esquina en la capa que las toque: ${nombresDe(plan.faltantes)}\n`;
@@ -1647,15 +1669,72 @@
         return m ? { lat: Number(m[1]), lng: Number(m[2]) } : null;
     }
 
-    function rcGenerar() {
+    // ---- Paradas que cubren varias colonias a la vez ----
+    let rcTriplesCache = null;
+    const rcNorm = s => String(s || '').trim().toUpperCase();
+
+    // Puntos donde se tocan 3 o más colonias, con los nombres de las colonias que los forman (capa de QGIS)
+    async function rcCargarTriples() {
+        const r = await fetch(ARCHIVO_INTERSECCIONES);
+        if (!r.ok) throw new Error('sin capa');
+        const gj = await r.json();
+        const mapa = new Map();
+        gj.features.forEach(f => {
+            if ((f.properties.colonia_unique || 0) < 3) return;
+            const lng = f.geometry.coordinates[0], lat = f.geometry.coordinates[1];
+            const k = lng.toFixed(5) + ',' + lat.toFixed(5);
+            if (!mapa.has(k)) mapa.set(k, { lng: lng, lat: lat, nombres: new Set() });
+            mapa.get(k).nombres.add(rcNorm(f.properties.colonia));
+        });
+        return [...mapa.values()];
+    }
+
+    // Menos paradas: primero se usan los puntos de tres colonias que cubren 2 o más colonias de la ruta;
+    // las colonias que ningún punto cubre quedan con su propia parada
+    function rcCubrir(paradas, triples) {
+        const cubiertas = new Set();
+        const elegidas = [];
+        const candidatos = triples.map(t => ({
+            lat: t.lat, lng: t.lng,
+            cubre: paradas.filter(p => t.nombres.has(rcNorm(p.nombre)))
+        })).filter(c => c.cubre.length >= 2);
+
+        while (true) {
+            let mejor = null;
+            candidatos.forEach(c => {
+                const quedan = c.cubre.filter(p => !cubiertas.has(p));
+                if (quedan.length >= 2 && (!mejor || quedan.length > mejor.quedan.length)) mejor = { c: c, quedan: quedan };
+            });
+            if (!mejor) break;
+            mejor.quedan.forEach(p => cubiertas.add(p));
+            elegidas.push({
+                nombre: 'Intersección: ' + mejor.quedan.map(p => p.nombre).join(' / '),
+                lat: mejor.c.lat, lng: mejor.c.lng
+            });
+        }
+        paradas.filter(p => !cubiertas.has(p)).forEach(p => elegidas.push({ nombre: p.nombre, lat: p.lat, lng: p.lng }));
+        return elegidas;
+    }
+
+    async function rcGenerar() {
         const salida = document.getElementById('rc-resultado');
         const paradas = rcParadas();
         if (!paradas.length) {
             salida.innerHTML = '<p class="rc-nota">Primero selecciona una ruta o la vista general en el menú.</p>';
             return;
         }
+        salida.innerHTML = '<p class="rc-nota">Calculando paradas…</p>';
+
+        let aviso = '';
+        try {
+            if (!rcTriplesCache) rcTriplesCache = await rcCargarTriples();
+        } catch (e) {
+            rcTriplesCache = [];
+            aviso = '<p class="rc-nota">No encontré el archivo ' + ARCHIVO_INTERSECCIONES + ': cada colonia tendrá su propia parada.</p>';
+        }
+
         const origen = rcOrigenActual();
-        const orden = rcOrdenar(paradas, origen);
+        const orden = rcOrdenar(rcCubrir(paradas, rcTriplesCache), origen);
         const tramos = [];
         for (let i = 0; i < orden.length; i += 10) tramos.push(orden.slice(i, i + 10));
 
@@ -1671,7 +1750,7 @@
             previo = t[t.length - 1];
         });
 
-        salida.innerHTML =
+        salida.innerHTML = aviso +
             '<p class="rc-nota">Google Maps calcula el recorrido respetando sentidos de calles, vueltas prohibidas y avenidas. El orden es por cercanía: revísalo antes de salir y cambia el orden en la app si conviene.</p>' +
             html +
             '<textarea id="rc-texto" readonly rows="6">' + texto.replace(/</g, '&lt;') + '</textarea>' +
