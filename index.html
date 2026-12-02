@@ -1580,11 +1580,31 @@
         return Math.hypot((lng2 - lng1) * kx, (lat2 - lat1) * 110540);
     }
 
-    // Una parada por colonia de la selección actual, en su punto más interior
+    // Una parada por colonia: junta sus partes (si tiene varios polígonos) y no repite colonias
+    // aunque aparezca en dos rutas o en varios registros de la capa
+    function rcUnirPartes(feats) {
+        const partes = [];
+        feats.forEach(f => {
+            if (f.geometry.type === 'Polygon') partes.push(f.geometry.coordinates);
+            else if (f.geometry.type === 'MultiPolygon') f.geometry.coordinates.forEach(pl => partes.push(pl));
+        });
+        return { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: partes } };
+    }
+
     function rcParadas() {
-        return coloniasActivasGlobal.filter(c => c.feature).map(c => {
-            const p = puntoInteriorColonia(c.feature);
-            return { nombre: c.nombre, lat: p.lat, lng: p.lng };
+        const grupos = new Map();
+        coloniasActivasGlobal.forEach(c => {
+            if (!c.feature) return;
+            const clave = String(c.cve || c.nombre || '').toUpperCase();
+            if (!clave) return;
+            if (!grupos.has(clave)) grupos.set(clave, { nombre: c.nombre, feats: [] });
+            const g = grupos.get(clave);
+            if (!g.feats.includes(c.feature)) g.feats.push(c.feature);
+        });
+        return [...grupos.values()].map(g => {
+            const feat = g.feats.length === 1 ? g.feats[0] : rcUnirPartes(g.feats);
+            const p = puntoInteriorColonia(feat);
+            return { nombre: g.nombre, lat: p.lat, lng: p.lng };
         });
     }
 
