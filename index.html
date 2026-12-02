@@ -208,11 +208,11 @@
         }
         body.sin-panel #btn-colapsar { left: 0; transform: translate(0, -50%); border-radius: 0 8px 8px 0; }
         body.sin-panel #sidebar { display: none; }
-        #hoja-paradas { page: tabla; width: 200mm !important; max-width: 100% !important; min-width: 0 !important; padding: 0 !important; margin: 0 auto !important; }
+        #hoja-paradas { page: tabla; width: 240mm !important; max-width: 100% !important; min-width: 0 !important; padding: 0 !important; margin: 0 auto !important; }
         .ruta-fila td { background: #f8fafc; font-weight: 700; }
         @media print {
             @page mapa { size: letter landscape; margin: 8mm; }
-            @page tabla { size: letter portrait; margin: 8mm; }
+            @page tabla { size: letter landscape; margin: 8mm; }
             .print-page { min-width: 0 !important; }
         }
         .rc-lista { margin: 4px 0 0 0; padding-left: 18px; }
@@ -1335,7 +1335,7 @@
         const hojaParadas = document.getElementById('hoja-paradas');
         hojaParadas.style.zoom = '1';
         const tablaParadas = hojaParadas.querySelector('.tabla-paradas');
-        const maxPx = 262 * 3.7795; // alto útil de una carta vertical (279 mm) con márgenes de 8 mm
+        const maxPx = 199 * 3.7795; // alto útil de una carta horizontal (216 mm) con márgenes de 8 mm
         // Si la tabla es corta, la agrandamos (texto y celdas) hasta llenar la hoja
         const ajustarTamano = f => {
             tablaParadas.style.fontSize = (0.8 * f).toFixed(3) + 'rem';
