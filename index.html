@@ -1334,7 +1334,24 @@
         // Que la tabla de paradas quepa en una sola carta
         const hojaParadas = document.getElementById('hoja-paradas');
         hojaParadas.style.zoom = '1';
+        const tablaParadas = hojaParadas.querySelector('.tabla-paradas');
         const maxPx = 262 * 3.7795; // alto útil de una carta vertical (279 mm) con márgenes de 8 mm
+        // Si la tabla es corta, la agrandamos (texto y celdas) hasta llenar la hoja
+        const ajustarTamano = f => {
+            tablaParadas.style.fontSize = (0.8 * f).toFixed(3) + 'rem';
+            tablaParadas.querySelectorAll('th, td').forEach(c => {
+                c.style.padding = (7 * f).toFixed(1) + 'px ' + (8 * f).toFixed(1) + 'px';
+            });
+        };
+        let factor = 1;
+        for (let i = 0; i < 4; i++) {
+            ajustarTamano(factor);
+            const h = hojaParadas.scrollHeight;
+            const nuevo = Math.min(2, factor * maxPx / h);
+            if (Math.abs(nuevo - factor) < 0.02) break;
+            factor = nuevo;
+        }
+        // Si aun así no cabe, reducimos la hoja completa
         const alto = hojaParadas.scrollHeight;
         if (alto > maxPx) hojaParadas.style.zoom = (maxPx / alto).toFixed(3);
     }
