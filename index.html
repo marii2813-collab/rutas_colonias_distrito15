@@ -212,6 +212,23 @@
         .rc-lista li { margin-bottom: 6px; line-height: 1.3; }
         .rc-lista button { margin-left: 4px; background: #e2e8f0; border: none; border-radius: 4px; padding: 2px 8px; font-weight: 700; cursor: pointer; }
         .rc-lista button:disabled { opacity: 0.35; cursor: default; }
+        @media (max-width: 700px) {
+            html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+            .rc-panel { width: calc(100% - 20px); left: 10px; right: 10px; top: 10px; max-height: calc(100% - 20px); font-size: 1.05rem; padding: 12px; }
+            .rc-head { font-size: 1.2rem; margin-bottom: 8px; }
+            .rc-head button, .rc-copiar, .rc-generar { font-size: 1.05rem; padding: 10px 14px; }
+            .rc-nota, .rc-sig { font-size: 1.05rem; }
+            .rc-input { font-size: 1.05rem; padding: 10px; }
+            .rc-lista li { font-size: 1.05rem; margin-bottom: 10px; }
+            .rc-lista button { font-size: 1.25rem; padding: 6px 14px; }
+            .btn-ubicacion, .btn-ruta-chofer { font-size: 1.05rem; padding: 12px 16px; }
+            .ubicacion-estado { font-size: 1.05rem; }
+            .ue-colonia { font-size: 1.05rem; }
+            .ue-aviso { font-size: 1rem; }
+            .ue-centrar { font-size: 0.95rem; padding: 8px 12px; }
+            .map-legend-floating { font-size: 1rem; }
+            #btn-colapsar { width: 34px; height: 76px; font-size: 1.6rem; }
+        }
         .rc-sig { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 8px 10px; margin: 6px 0; line-height: 1.35; }
         .rc-llegada { color: #b45309; font-weight: 600; }
         a.rc-generar { display: inline-block; text-decoration: none; margin-right: 6px; }
@@ -539,7 +556,7 @@
         else if (zoom >= 14) base = 7.5;
         else if (zoom >= 13) base = 6.5;
         else base = 5.5;
-        return Math.round(base * FACTOR_ETIQUETAS * 10) / 10;
+        return Math.round(base * FACTOR_ETIQUETAS * (window.innerWidth < 700 ? 1.6 : 1) * 10) / 10;
     }
 
 // Ajusta tamaño y ancho de cada etiqueta según el zoom y el espacio disponible dentro de su colonia
