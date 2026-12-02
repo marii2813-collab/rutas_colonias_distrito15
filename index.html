@@ -20,6 +20,7 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
         body { display: flex; height: 100vh; overflow: hidden; background: var(--bg-light); color: var(--text-main); }
+        @supports (height: 100dvh) { body { height: 100dvh; } }
         
         /* Panel Lateral */
         #sidebar {
@@ -207,6 +208,10 @@
         }
         body.sin-panel #btn-colapsar { left: 0; transform: translate(0, -50%); border-radius: 0 8px 8px 0; }
         body.sin-panel #sidebar { display: none; }
+        .rc-lista { margin: 4px 0 0 0; padding-left: 18px; }
+        .rc-lista li { margin-bottom: 6px; line-height: 1.3; }
+        .rc-lista button { margin-left: 4px; background: #e2e8f0; border: none; border-radius: 4px; padding: 2px 8px; font-weight: 700; cursor: pointer; }
+        .rc-lista button:disabled { opacity: 0.35; cursor: default; }
         .rc-sig { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 8px 10px; margin: 6px 0; line-height: 1.35; }
         .rc-llegada { color: #b45309; font-weight: 600; }
         a.rc-generar { display: inline-block; text-decoration: none; margin-right: 6px; }
@@ -444,9 +449,9 @@
     <button id="btn-ruta-chofer" class="btn-ruta-chofer" onclick="toggleRutaChofer()">🧭 Ruta para el chofer</button>
 <div id="rc-panel" class="rc-panel" hidden>
     <div class="rc-head"><b>Ruta para el chofer</b><button onclick="toggleRutaChofer()">Cerrar</button></div>
-    <p class="rc-nota">Parada de inicio (de donde sale el chofer):</p>
-    <select id="rc-inicio" class="rc-input"></select>
-    <button class="rc-generar" onclick="rcIniciarGuia()">🧭 Iniciar guía desde esta parada</button>
+    <p class="rc-nota">Orden de visita (cámbialo con las flechas):</p>
+    <div id="rc-orden"></div>
+    <button class="rc-generar" onclick="rcIniciarGuia()">🧭 Iniciar desde mi ubicación</button>
     <div id="rc-guia"></div>
     <button class="rc-generar" onclick="rcGenerar()">Generar ruta</button>
     <button class="rc-copiar" onclick="rcRevisarOrden()">Revisar orden</button>
@@ -1610,10 +1615,10 @@
     }
 
 
-        // ===== Ruta para el chofer: inicio desde una parada, guía por paradas y revisión de orden =====
-    // Orden de visita (IDs de parada del plan). Para cambiarlo, edita esta lista.
+        // ===== Ruta para el chofer: desde mi ubicación, por las paradas en el orden elegido =====
+    // Orden de visita por defecto (IDs de parada del plan). Se puede cambiar desde el panel.
     const SECUENCIA_CHOFER = ['1.2', '1.1', '2.1', '2.2', '3.2', '3.1', '4.1', '4.2'];
-    const rcEstado = { paradas: [], visitadas: new Set(), origen: null, actual: null, timer: null, ultimaAlerta: null };
+    const rcEstado = { orden: SECUENCIA_CHOFER.slice(), mapa: null, visitadas: new Set(), actual: null, timer: null, ultimaAlerta: null };
 
     // Oculta o muestra el panel de reporte y capas para dar más espacio al mapa
     function toggleSidebar() {
@@ -1630,7 +1635,7 @@
 
     function rcFmt(p) { return p.lat.toFixed(6) + ',' + p.lng.toFixed(6); }
 
-    // Enlace de Google Maps: origen = parada de la que se sale, último punto = destino, el resto = paradas intermedias
+    // Enlace de Google Maps. Sin origen, Google usa la ubicación del teléfono; el último punto es el destino
     function rcEnlace(origen, tramo) {
         let url = 'https://www.google.com/maps/dir/?api=1';
         if (origen) url += '&origin=' + rcFmt(origen);
@@ -1653,43 +1658,55 @@
         return lista;
     }
 
-    // Llena el selector de inicio con las paradas de la secuencia que existen en el plan
-    function rcLlenarInicio() {
-        const sel = document.getElementById('rc-inicio');
-        if (sel.options.length) return;
-        const todas = rcTodasLasParadas();
-        sel.innerHTML = SECUENCIA_CHOFER
-            .filter(id => todas.some(p => p.id === id))
-            .map(id => `<option value="${id}">Parada ${id}</option>`).join('');
+    // Se calcula una sola vez (analizar las rutas es pesado); mapa de ID a parada
+    function rcCargarParadas() {
+        if (!rcEstado.mapa && intersecciones) {
+            rcEstado.mapa = new Map();
+            rcTodasLasParadas().forEach(p => rcEstado.mapa.set(p.id, p));
+        }
+        return rcEstado.mapa || new Map();
     }
 
-    // Paradas que se visitan, empezando en la elegida y siguiendo la secuencia (al final vuelve al inicio)
-    function rcParadas(inicioId) {
-        const todas = rcTodasLasParadas();
-        const base = SECUENCIA_CHOFER.filter(id => todas.some(p => p.id === id));
-        const k = Math.max(0, base.indexOf(inicioId));
-        const ids = base.slice(k).concat(base.slice(0, k));
-        return ids.map(id => todas.find(p => p.id === id));
+    function rcPosicionActual() {
+        if (typeof ubicacionMarker !== 'undefined' && ubicacionMarker) {
+            const ll = ubicacionMarker.getLatLng();
+            return { lat: ll.lat, lng: ll.lng };
+        }
+        return null;
     }
 
+    // Lista editable del orden de visita
+    function rcRenderOrden() {
+        const cont = document.getElementById('rc-orden');
+        if (!intersecciones) { cont.innerHTML = '<div class="nota">' + avisoIntersecciones() + '</div>'; return; }
+        const mapa = rcCargarParadas();
+        const filas = rcEstado.orden.map((id, i) => {
+            const p = mapa.get(id);
+            const txt = p ? p.nombre : id + ' (no está en el plan)';
+            return `<li>${txt} <button onclick="rcMover(${i}, -1)" ${i === 0 ? 'disabled' : ''}>↑</button><button onclick="rcMover(${i}, 1)" ${i === rcEstado.orden.length - 1 ? 'disabled' : ''}>↓</button></li>`;
+        });
+        cont.innerHTML = '<ol class="rc-lista">' + filas.join('') + '</ol>';
+    }
+
+    function rcMover(i, delta) {
+        const j = i + delta;
+        if (j < 0 || j >= rcEstado.orden.length) return;
+        [rcEstado.orden[i], rcEstado.orden[j]] = [rcEstado.orden[j], rcEstado.orden[i]];
+        rcRenderOrden();
+        if (rcEstado.timer) rcActualizar();
+    }
+
+    // Ruta completa: sale de tu ubicación actual y pasa por las paradas en el orden de la lista
     function rcGenerar() {
         const salida = document.getElementById('rc-resultado');
         if (!intersecciones) { salida.innerHTML = '<div class="nota">' + avisoIntersecciones() + '</div>'; return; }
-        const orden = rcParadas(document.getElementById('rc-inicio').value);
-        if (orden.length < 2) { salida.innerHTML = '<p class="rc-nota">Necesito al menos dos paradas: el inicio y una más.</p>'; return; }
+        const mapa = rcCargarParadas();
+        const orden = rcEstado.orden.map(id => mapa.get(id)).filter(Boolean);
+        if (!orden.length) { salida.innerHTML = '<p class="rc-nota">No hay paradas en el orden elegido.</p>'; return; }
 
-        rcEstado.paradas = orden;
-        rcEstado.visitadas = new Set([orden[0]]);
-        rcEstado.origen = orden[0];
-        rcEstado.actual = null;
-        rcEstado.ultimaAlerta = null;
-
-        // La primera parada es el inicio: el chofer ya está ahí, así que no se vuelve a visitar
-        const resto = orden.slice(1);
         const tramos = [];
-        for (let i = 0; i < resto.length; i += 10) tramos.push(resto.slice(i, i + 10));
-
-        let previo = orden[0], n = 0, html = '', texto = 'Inicio: ' + orden[0].nombre + '\n';
+        for (let i = 0; i < orden.length; i += 10) tramos.push(orden.slice(i, i + 10));
+        let previo = rcPosicionActual(), n = 0, html = '', texto = '';
         tramos.forEach((t, k) => {
             html += `<p><a href="${rcEnlace(previo, t)}" target="_blank" rel="noopener">Abrir tramo ${k + 1} en Google Maps (${t.length} paradas)</a></p>`;
             html += `<ol start="${n + 1}">` + t.map(p => {
@@ -1702,42 +1719,46 @@
         });
 
         salida.innerHTML =
-            '<p class="rc-nota"><b>Inicio:</b> ' + orden[0].nombre + '</p>' +
-            '<p class="rc-nota">Google Maps sigue el orden de esta lista, solo entre estas paradas, y respeta sentidos y vueltas prohibidas.</p>' +
+            '<p class="rc-nota">Sale de tu ubicación actual y pasa por las paradas en este orden. Google Maps respeta sentidos y vueltas prohibidas.</p>' +
             html +
             '<textarea id="rc-texto" readonly rows="6">' + texto.replace(/</g, '&lt;') + '</textarea>' +
             '<button class="rc-copiar" onclick="rcCopiar()">Copiar instrucciones</button>';
     }
 
-    // Compara el orden con el mejor orden en línea recta, empezando en la parada de inicio
+    // Compara el orden elegido con el mejor orden en línea recta, partiendo de tu ubicación
     function rcRevisarOrden() {
         const salida = document.getElementById('rc-resultado');
         if (!intersecciones) { salida.innerHTML = '<div class="nota">' + avisoIntersecciones() + '</div>'; return; }
-        const orden = rcParadas(document.getElementById('rc-inicio').value);
-        if (orden.length < 3) { salida.innerHTML = '<p class="rc-nota">Necesito al menos 3 paradas para comparar.</p>'; return; }
-        if (orden.length > 9) { salida.innerHTML = '<p class="rc-nota">Son demasiadas paradas para revisar todas las combinaciones.</p>'; return; }
+        const yo = rcPosicionActual();
+        if (!yo) { salida.innerHTML = '<p class="rc-nota">Comparte tu ubicación para medir desde donde estás.</p>'; return; }
+        const mapa = rcCargarParadas();
+        const paradas = rcEstado.orden.map(id => mapa.get(id)).filter(Boolean);
+        if (paradas.length < 2) { salida.innerHTML = '<p class="rc-nota">Necesito al menos dos paradas para comparar.</p>'; return; }
+        if (paradas.length > 9) { salida.innerHTML = '<p class="rc-nota">Son demasiadas paradas para revisar todas las combinaciones.</p>'; return; }
 
-        const largo = seq => seq.reduce((acc, p, i) => i === 0 ? 0 : acc + rcDistM(seq[i - 1].lng, seq[i - 1].lat, p.lng, p.lat), 0);
-        const tuyo = largo(orden);
+        const largo = seq => seq.reduce((acc, p, i) => {
+            const previo = i === 0 ? yo : seq[i - 1];
+            return acc + rcDistM(previo.lng, previo.lat, p.lng, p.lat);
+        }, 0);
+        const tuyo = largo(paradas);
         let mejor = { total: Infinity, seq: null };
         const permutar = (resto, prefijo) => {
             if (!resto.length) {
-                const seq = [orden[0], ...prefijo];
-                const total = largo(seq);
-                if (total < mejor.total) mejor = { total: total, seq: seq };
+                const total = largo(prefijo);
+                if (total < mejor.total) mejor = { total: total, seq: prefijo.slice() };
                 return;
             }
             resto.forEach((x, i) => permutar(resto.filter((_, j) => j !== i), [...prefijo, x]));
         };
-        permutar(orden.slice(1), []);
+        permutar(paradas, []);
 
         const mejora = tuyo - mejor.total;
         salida.innerHTML =
-            '<p class="rc-nota">En línea recta, tu orden mide <b>' + (tuyo / 1000).toFixed(2) + ' km</b>. El mejor orden empezando en ' + orden[0].id + ' mide <b>' + (mejor.total / 1000).toFixed(2) + ' km</b>.</p>' +
+            '<p class="rc-nota">En línea recta, tu orden mide <b>' + (tuyo / 1000).toFixed(2) + ' km</b>. El mejor orden desde tu ubicación mide <b>' + (mejor.total / 1000).toFixed(2) + ' km</b>.</p>' +
             (mejora > 100
                 ? '<p class="rc-nota">Orden sugerido: <b>' + mejor.seq.map(p => p.id).join(' → ') + '</b> (ahorra ' + Math.round(mejora) + ' m en línea recta).</p>'
                 : '<p class="rc-nota">Tu orden ya está entre los mejores en línea recta.</p>') +
-            '<p class="rc-nota">Esto mide en línea recta, no por calles. Google Maps calcula la ruta real con sentidos y vueltas.</p>';
+            '<p class="rc-nota">Esto mide en línea recta, no por calles. Google Maps calcula la ruta real.</p>';
     }
 
     function rcCopiar() {
@@ -1747,10 +1768,14 @@
         else document.execCommand('copy');
     }
 
-    // ---- Guía por paradas: navega de la última parada atendida a la siguiente ----
+    // ---- Guía: desde mi ubicación a la siguiente parada del orden ----
     function rcIniciarGuia() {
-        rcGenerar();
-        if (rcEstado.paradas.length < 2) return;
+        if (!intersecciones) { document.getElementById('rc-guia').innerHTML = '<div class="nota">' + avisoIntersecciones() + '</div>'; return; }
+        rcCargarParadas();
+        rcEstado.visitadas = new Set();
+        rcEstado.actual = null;
+        rcEstado.ultimaAlerta = null;
+        if (ubicacionWatchId === null) toggleUbicacion();
         clearInterval(rcEstado.timer);
         rcEstado.timer = setInterval(rcActualizar, 4000);
         rcActualizar();
@@ -1763,45 +1788,35 @@
 
     function rcActualizar() {
         const cont = document.getElementById('rc-guia');
-        const pendientes = rcEstado.paradas.filter(p => !rcEstado.visitadas.has(p));
+        const mapa = rcCargarParadas();
+        const pendientes = rcEstado.orden.map(id => mapa.get(id)).filter(p => p && !rcEstado.visitadas.has(p.id));
         if (!pendientes.length) {
             rcEstado.actual = null;
             cont.innerHTML = '<p class="rc-nota"><b>Ruta terminada.</b> Todas las paradas están marcadas.</p>';
             return;
         }
         const sig = pendientes[0];
-        const o = rcEstado.origen;
-        const d = rcDistM(o.lng, o.lat, sig.lng, sig.lat);
-        rcEstado.actual = sig;
-
-        // Si compartes tu ubicación, la app avisa cuando estés cerca de la parada
-        let cerca = false, dd = null;
-        if (typeof ubicacionMarker !== 'undefined' && ubicacionMarker) {
-            const ll = ubicacionMarker.getLatLng();
-            dd = rcDistM(ll.lng, ll.lat, sig.lng, sig.lat);
-            cerca = dd <= 50;
-        }
-        if (cerca && rcEstado.ultimaAlerta !== sig) {
-            rcEstado.ultimaAlerta = sig;
+        rcEstado.actual = sig.id;
+        const yo = rcPosicionActual();
+        const d = yo ? rcDistM(yo.lng, yo.lat, sig.lng, sig.lat) : null;
+        const cerca = d !== null && d <= 50;
+        if (cerca && rcEstado.ultimaAlerta !== sig.id) {
+            rcEstado.ultimaAlerta = sig.id;
             if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
         }
-
         const luego = pendientes[1] ? '<p class="rc-nota">Luego: ' + pendientes[1].nombre + '</p>' : '';
         cont.innerHTML =
-            '<div class="rc-sig"><b>Desde: ' + o.nombre + '</b><br><b>Siguiente: ' + sig.nombre + '</b><br>' +
-            'Manda gente a: ' + sig.colonias.join(', ') + '<br>' +
-            'A ' + Math.round(d) + ' m en línea recta' + (dd !== null ? ' · de tu ubicación: ' + Math.round(dd) + ' m' : '') +
+            '<div class="rc-sig"><b>Siguiente: ' + sig.nombre + '</b><br>Manda gente a: ' + sig.colonias.join(', ') + '<br>' +
+            (d !== null ? 'A ' + Math.round(d) + ' m en línea recta' : 'Comparte tu ubicación para ver la distancia') +
             (cerca ? ' · <span class="rc-llegada">llegaste: confirma con “Ya llegué”</span>' : '') + '</div>' +
-            '<a class="rc-generar" href="' + rcEnlace(o, [sig]) + '" target="_blank" rel="noopener">Navegar a la siguiente</a>' +
+            '<a class="rc-generar" href="' + rcEnlace(yo, [sig]) + '" target="_blank" rel="noopener">Navegar a la siguiente</a>' +
             '<button class="rc-copiar" onclick="rcYaLlegue()">Ya llegué</button>' + luego +
             '<p class="rc-nota">Faltan ' + pendientes.length + ' parada(s).</p>';
     }
 
-    // Marca la parada como atendida: la siguiente navegación sale de ahí
     function rcYaLlegue() {
         if (!rcEstado.actual) return;
         rcEstado.visitadas.add(rcEstado.actual);
-        rcEstado.origen = rcEstado.actual;
         rcEstado.ultimaAlerta = null;
         rcActualizar();
     }
@@ -1810,7 +1825,13 @@
         const panel = document.getElementById('rc-panel');
         panel.hidden = !panel.hidden;
         if (panel.hidden) rcDetenerGuia();
-        else rcLlenarInicio();
+        else rcRenderOrden();
+    }
+
+    // En celular el panel empieza oculto para dejar el mapa completo
+    if (window.innerWidth < 700) {
+        document.body.classList.add('sin-panel');
+        document.getElementById('btn-colapsar').textContent = '›';
     }
 
     cargarCapas();
