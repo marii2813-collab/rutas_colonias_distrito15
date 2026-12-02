@@ -208,29 +208,11 @@
         }
         body.sin-panel #btn-colapsar { left: 0; transform: translate(0, -50%); border-radius: 0 8px 8px 0; }
         body.sin-panel #sidebar { display: none; }
-        /* Hoja única para imprimir */
-        #hu-overlay { position: fixed; inset: 0; z-index: 5000; background: #e2e8f0; overflow: auto; padding: 12px; }
-        #hu-barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 200mm; max-width: 100%; margin: 0 auto 10px; }
-        #hu-barra button { padding: 8px 12px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; background: #1e293b; color: #ffffff; margin-left: 6px; }
-        #hu-sheet { width: 200mm; max-width: 100%; margin: 0 auto; background: #ffffff; padding: 4mm; box-sizing: border-box; font-size: 9pt; color: #0f172a; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); }
-        #hu-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .hu-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #1e293b; padding-bottom: 2mm; margin-bottom: 3mm; }
-        .hu-head b { font-size: 13pt; }
-        .hu-head span, .hu-fecha { color: #475569; font-size: 8.5pt; }
-        #hu-mapa { height: 85mm; border: 1px solid #cbd5e1; }
-        .hu-tabla { width: 100%; border-collapse: collapse; margin-top: 3mm; font-size: 8.5pt; }
-        .hu-tabla th, .hu-tabla td { border: 1px solid #cbd5e1; padding: 1mm 2mm; text-align: left; vertical-align: top; }
-        .hu-tabla th { background: #f1f5f9; }
-        .hu-tabla .hu-ruta td { background: #f8fafc; font-weight: 700; }
-        .hu-num { display: inline-block; color: #ffffff; border-radius: 3px; padding: 0 2mm; font-weight: 700; }
-        .hu-marca span { display: inline-block; color: #ffffff; font-weight: 700; font-size: 9px; border-radius: 4px; padding: 1px 4px; border: 1px solid #ffffff; white-space: nowrap; transform: translate(-50%, -50%); }
-        .hu-nota { margin-top: 3mm; font-size: 8.5pt; }
+        #hoja-paradas { width: 200mm !important; max-width: 100% !important; min-width: 0 !important; padding: 0 !important; margin: 0 auto !important; }
+        .ruta-fila td { background: #f8fafc; font-weight: 700; }
         @media print {
             @page { size: letter; margin: 8mm; }
-            body > *:not(#hu-overlay) { display: none !important; }
-            #hu-overlay { position: static !important; background: none !important; padding: 0 !important; overflow: visible !important; }
-            #hu-barra { display: none !important; }
-            #hu-sheet { box-shadow: none !important; margin: 0 !important; width: 100% !important; padding: 0 !important; }
+            .print-page { min-width: 0 !important; }
         }
         .rc-lista { margin: 4px 0 0 0; padding-left: 18px; }
         .rc-lista li { margin-bottom: 6px; line-height: 1.3; }
@@ -433,7 +415,6 @@
             </select>
             <div class="btn-group">
                 <button class="btn btn-preview" onclick="abrirVistaPreviaReporte()">📄 Mapa + Reporte</button>
-                <button class="btn btn-preview" onclick="abrirHojaUnica()">🖨 Hoja única (4 rutas)</button>
                 <button class="btn btn-txt" onclick="descargarReporteTXT()">⬇ Descargar (.txt)</button>
             </div>
         </div>
@@ -1321,36 +1302,41 @@
                 </div>
             </div>`;
 
-        const secciones = analisisRutas.map(ruta => {
-            let cuerpo;
-            if (!intersecciones) {
-                cuerpo = `<div class="nota">${avisoIntersecciones()}</div>`;
-            } else {
+        // Todas las rutas en una sola hoja: dónde dejar la camioneta y a quién manda gente cada parada
+        let filasParadas = '';
+        const faltantes = [];
+        if (!intersecciones) {
+            filasParadas = `<tr><td colspan="3"><div class="nota">${avisoIntersecciones()}</div></td></tr>`;
+        } else {
+            analisisRutas.forEach(ruta => {
                 const plan = planDeRuta(ruta);
-                cuerpo = `<p class="vial-row"><strong>${resumenPlan(ruta, plan)}</strong></p>
-                    <table class="tabla-paradas">
-                        <tr><th>Parada</th><th>Dejar camioneta en</th><th>Colonias que cubre</th></tr>` +
-                    plan.paradas.map(p => `<tr>
-                        <td><span class="num" style="background:${ruta.color};">${p.id}</span></td>
-                        <td><b>${lugar(p)}</b></td>
-                        <td>${nombresDe(p.enviar)}</td></tr>`).join('') +
-                    `</table>` +
-                    (plan.faltantes.length ? `<div class="nota"><b>Sin esquina en la capa que las toque:</b> ${nombresDe(plan.faltantes)}</div>` : '');
-            }
-            return `<section class="ruta-seccion">
-                <div class="page-header-bar"><h2>${ruta.nombre} — Paradas de camioneta</h2><span class="page-meta">Distrito 15</span></div>
-                ${cuerpo}
-            </section>`;
-        });
-
-        // Dos rutas por hoja
-        for (let i = 0; i < secciones.length; i += 2) {
-            container.innerHTML += `<div class="print-page">${secciones.slice(i, i + 2).join('')}</div>`;
+                filasParadas += `<tr class="ruta-fila"><td colspan="3"><span class="num" style="background:${ruta.color};">${ruta.nombre}</span> · ${resumenPlan(ruta, plan)}</td></tr>`;
+                plan.paradas.forEach(p => {
+                    filasParadas += `<tr><td><span class="num" style="background:${ruta.color};">${p.id}</span></td><td><b>${lugar(p)}</b></td><td>${nombresDe(p.enviar)}</td></tr>`;
+                });
+                if (plan.faltantes.length) faltantes.push(`${ruta.nombre}: ${nombresDe(plan.faltantes)}`);
+            });
         }
+        container.innerHTML += `
+            <div class="print-page" id="hoja-paradas">
+                <div class="page-header-bar"><h2>Paradas de camioneta — ${seleccion === 'todas' ? 'Rutas 1 a 4' : analisisRutas[0].nombre}</h2><span class="page-meta">Distrito 15</span></div>
+                <table class="tabla-paradas">
+                    <tr><th>Parada</th><th>Dejar camioneta en</th><th>Manda gente a</th></tr>
+                    ${filasParadas}
+                </table>
+                ${faltantes.length ? `<div class="nota"><b>Sin esquina en la capa que las toque:</b> ${faltantes.join(' · ')}</div>` : ''}
+            </div>`;
 
         modal.classList.add('open');
         renderizarMapaEnVistaPrevia(seleccion, todasLasColonias, featuresInteres);
         pintarParadas(L.layerGroup().addTo(printMapInstance), analisisRutas);
+
+        // Que la tabla de paradas quepa en una sola carta
+        const hojaParadas = document.getElementById('hoja-paradas');
+        hojaParadas.style.zoom = '1';
+        const maxPx = 258 * 3.7795; // alto útil de una carta con márgenes de 8 mm
+        const alto = hojaParadas.scrollHeight;
+        if (alto > maxPx) hojaParadas.style.zoom = (maxPx / alto).toFixed(3);
     }
 
     function renderizarMapaEnVistaPrevia(seleccion, coloniasActivas, featuresInteres) {
@@ -1871,82 +1857,7 @@
         document.getElementById('btn-colapsar').textContent = '›';
     }
 
-        // ===== Hoja única para imprimir: las 4 rutas en una sola carta =====
-    let huMapa = null;
-
-    function cerrarHojaUnica() {
-        if (huMapa) { huMapa.remove(); huMapa = null; }
-        const o = document.getElementById('hu-overlay');
-        if (o) o.remove();
-    }
-
-    function abrirHojaUnica() {
-        if (!intersecciones) { alert(avisoIntersecciones()); return; }
-        cerrarHojaUnica();
-        const rutas = TODAS_LAS_RUTAS.map(analizarRuta);
-        const hoy = new Date().toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' });
-
-        let filas = '';
-        const faltan = [];
-        rutas.forEach(ruta => {
-            const plan = planDeRuta(ruta);
-            filas += `<tr class="hu-ruta"><td colspan="3"><span class="hu-num" style="background:${ruta.color};">${ruta.nombre}</span> · ${resumenPlan(ruta, plan)}</td></tr>`;
-            plan.paradas.forEach(p => {
-                filas += `<tr><td><span class="hu-num" style="background:${ruta.color};">${p.id}</span></td><td>${lugar(p)}</td><td>${p.enviar.map(c => c.nombre).join(', ')}</td></tr>`;
-            });
-            if (plan.faltantes.length) faltan.push(ruta.nombre + ': ' + plan.faltantes.map(c => c.nombre).join(', '));
-        });
-
-        document.body.insertAdjacentHTML('beforeend', `
-        <div id="hu-overlay">
-            <div id="hu-barra">
-                <b>Hoja única · 4 rutas</b>
-                <span><button onclick="window.print()">🖨 Imprimir / Guardar PDF</button><button onclick="cerrarHojaUnica()">Cerrar</button></span>
-            </div>
-            <div id="hu-sheet">
-                <div class="hu-head">
-                    <div><b>Distrito Local 15 · Rutas de camioneta</b><br><span>Paradas y colonias que cubre cada una</span></div>
-                    <div class="hu-fecha">${hoy}</div>
-                </div>
-                <div id="hu-mapa"></div>
-                <table class="hu-tabla">
-                    <tr><th style="width:12%;">Parada</th><th style="width:43%;">Dejar camioneta en</th><th>Manda gente a</th></tr>
-                    ${filas}
-                </table>
-                ${faltan.length ? `<p class="hu-nota"><b>Sin esquina que las toque:</b> ${faltan.join(' · ')}</p>` : ''}
-            </div>
-        </div>`);
-
-        // Mapa con las colonias de cada ruta y sus paradas
-        huMapa = L.map('hu-mapa', { zoomControl: false, attributionControl: false, scrollWheelZoom: false });
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(huMapa);
-        const limites = L.latLngBounds([]);
-        rutas.forEach(ruta => {
-            ruta.colonias.forEach(c => {
-                const g = L.geoJSON(c.feature, { style: { color: ruta.color, weight: 1.5, fillColor: ruta.color, fillOpacity: 0.35 } }).addTo(huMapa);
-                limites.extend(g.getBounds());
-            });
-            planDeRuta(ruta).paradas.forEach(p => {
-                L.marker([p.lat, p.lng], { interactive: false, icon: L.divIcon({
-                    className: 'hu-marca', html: `<span style="background:${ruta.color};">${p.id}</span>`, iconSize: [0, 0], iconAnchor: [0, 0]
-                }) }).addTo(huMapa);
-            });
-        });
-
-        // Ajusta el encuadre y reduce la hoja si no cabe en una carta
-        setTimeout(() => {
-            if (!huMapa) return;
-            huMapa.invalidateSize();
-            if (limites.isValid()) huMapa.fitBounds(limites, { padding: [8, 8] });
-            const hoja = document.getElementById('hu-sheet');
-            hoja.style.zoom = '1';
-            const maxPx = 258 * 3.7795; // alto útil de una carta con márgenes de 8 mm
-            const alto = hoja.scrollHeight;
-            if (alto > maxPx) hoja.style.zoom = (maxPx / alto).toFixed(3);
-        }, 80);
-    }
-
-    cargarCapas();
+        cargarCapas();
 </script>
 
 </body>
